@@ -93,13 +93,18 @@ public final class MaintProject {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(URL_HOME));
             intent.addCategory(Intent.CATEGORY_BROWSABLE);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            if (intent.resolveActivity(c.getPackageManager()) != null) {
+            // No resolveActivity() gate: the stock manifest's <queries> names no browser, so with
+            // targetSdk 34 package visibility makes resolveActivity() null even on devices that
+            // have a browser. The system still resolves the implicit intent itself when the
+            // activity is started; only a device without any handler throws.
+            try {
                 c.startActivity(intent);
-            } else {
-                // no browser on this device: at least show where the page lives
+                Log.i(TAG, "project link opened in the browser: " + URL_HOME);
+            } catch (android.content.ActivityNotFoundException e) {
+                // no handler on this device: at least show where the page lives
                 Toast.makeText(c, URL_HOME, Toast.LENGTH_LONG).show();
+                Log.i(TAG, "project link: no browser on this device, address shown: " + URL_HOME);
             }
-            Log.i(TAG, "project link opened: " + URL_HOME);
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "project link failed", t);
