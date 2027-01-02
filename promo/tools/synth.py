@@ -4,7 +4,8 @@
 Reads build/timeline.json (written by tools/dump_timeline.ts) and writes, at 48 kHz:
 
   build/bgm.wav     90 BPM ambient bed (pad / sub / pluck), arranged by shot
-  build/sfx.wav     whoosh (cuts), chime (bullets, 定时), pop (mixer tracks), swell (ending)
+  build/sfx.wav     felt-piano chords (scene cuts), chime (bullets, 定时),
+                    pop (mixer tracks), swell (ending)
   build/vo_bus.wav  narration lines placed sample-accurately at their timeline frames
 
 No samples, no third-party audio: everything here is oscillators and pseudo-random noise
@@ -117,15 +118,46 @@ def pluck(freq: float, dur: float = 0.9, index: float = 1.1, ratio: float = 2.0)
     return s * env
 
 
-def whoosh(dur: float = 0.6) -> np.ndarray:
+def felt_chord(notes: list[float], dur: float = 2.4, roll: float = 0.04) -> np.ndarray:
+    """Felt-piano chord: soft-attack mallet tones, gentle hammer thump, rolled.
+
+    Felt piano = the hammer is covered in felt, so the attack is rounded, the
+    high partials decay fast and the body rings with a slight chorused detune.
+    Notes start `roll` seconds apart (hand roll), stereo via fixed per-note pan.
+    """
     n = int(dur * SR)
     t = t_axis(n)
-    env = np.where(t < 0.28, (t / 0.28) ** 2.2, np.exp(-(t - 0.28) / 0.09))
-    noise = rng.standard_normal((2, n))
-    # soft "air" only: two low sines instead of filtering the noise
-    sweep = np.sin(2 * np.pi * (180 + 520 * (t / dur)) * t)
-    out = noise * 0.55 + np.vstack([sweep, sweep]) * 0.55
-    return out * env
+    out = np.zeros((2, n))
+    pans = [-0.5, -0.25, 0.0, 0.25, 0.5, -0.4, 0.4]
+    for i, freq in enumerate(notes):
+        note = np.zeros(n)
+        # partials: (multiple, amplitude, decay time constant)
+        for mult, amp, tau in ((1.0, 1.0, 1.5), (2.0, 0.30, 0.45), (3.0, 0.10, 0.22), (4.0, 0.045, 0.12)):
+            for cents in (-0.9, 0.9):  # light detune chorus
+                f = freq * mult * (2.0 ** (cents / 1200.0))
+                note += amp * 0.5 * np.sin(2 * np.pi * f * t + 0.3 * i)
+        # felt attack: soft 25 ms swell, long decay
+        env = fade(n, 0.025, 0.35) * np.exp(-t / 1.35)
+        # soft hammer thump, mostly body not click
+        hammer = 0.045 * rng.standard_normal(n) * np.exp(-t / 0.010)
+        sig = note * env + hammer
+        p = pans[i % len(pans)]
+        sig2 = pan(sig, p)
+        at = int(round(i * roll * SR))
+        j1 = min(n, at + n)
+        if j1 > at:
+            out[:, at:j1] += sig2[:, : j1 - at]
+    return out * fade(n, 0.0, 0.8)
+
+
+# felt-piano chord cycle for the five scene cuts (Am9 / Cmaj9 / Fmaj7 / G6 / Am9)
+FELT_CHORDS = [
+    [220.00, 261.63, 329.63, 392.00, 493.88],   # A3 C4 E4 G4 B4
+    [261.63, 329.63, 392.00, 493.88, 587.33],   # C4 E4 G4 B4 D5
+    [174.61, 261.63, 329.63, 440.00, 523.25],   # F3 C4 E4 A4 C5
+    [196.00, 293.66, 392.00, 440.00, 587.33],   # G3 D4 G4 A4 D5
+    [220.00, 329.63, 440.00, 493.88, 523.25],   # A3 E4 A4 B4 C5
+]
 
 
 def chime(freq: float = 1174.66, dur: float = 1.0) -> np.ndarray:
@@ -220,14 +252,17 @@ def build_bgm() -> np.ndarray:
 # ------------------------------------------------------------------ SFX
 def build_sfx() -> np.ndarray:
     buf = np.zeros((2, N))
-    chime_notes = [1174.66, 1396.91, 1567.98, 1318.51, 1567.98, 1760.0, 1396.91]
+    chime_notes = [1174.66, 1396.91, 1567.98, 1318.51, 1567.98, 1760.0, 1396.91, 1567.98, 1760.0]
     chime_n = 0
+    felt_n = 0
     for i, cue in enumerate(TL["sfx"]):
         at = cue["frame"] / FPS
         gain = db(cue.get("gainDb", 0.0))
         name = cue["name"]
-        if name == "whoosh":
-            add(buf, whoosh(0.62) * 0.5 * gain, at - 0.27)
+        if name == "felt":
+            chord = FELT_CHORDS[felt_n % len(FELT_CHORDS)]
+            felt_n += 1
+            add(buf, felt_chord(chord) * 0.34 * gain, at - 0.12)
         elif name == "chime":
             f = chime_notes[chime_n % len(chime_notes)]
             chime_n += 1

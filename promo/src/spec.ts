@@ -61,15 +61,17 @@ export const ORIGINAL = ['自然声场景 · 音乐 · 彩色噪音', '多条音
 export const CHANGES = [
   '新系统适配：Android 16 不再闪退',
   '杜比内容与异世界场景可手动开启',
-  '目录内置为底，离线也有全部场景',
+  '场景内置，离线也有全部场景',
   '关于页直达项目主页与问题反馈',
+  '摘下耳机，自动暂停播放',
+  '适配流体云等新功能',
 ];
 
 export const ENDING = {
   address: '项目主页 idk500.github.io/o-relax-maint',
   feedback: '问题反馈 GitHub Issues · B 站搜索 idk500',
-  thanks: '感谢 OPPO 曾经的付出',
-  disclaimer: '非官方社区维护，与 OPPO 无关联',
+  thanks: '感谢 oddo 曾经的付出',
+  disclaimer: '非官方社区维护，与 oddo 无关联',
 } as const;
 
 // ---------------------------------------------------------------------------
@@ -145,7 +147,7 @@ export const SHOTS: ShotDef[] = [
     kind: 'points',
     label: '维护版改进',
     items: CHANGES,
-    vo: ['chg1', 'chg2', 'chg3', 'chg4'],
+    vo: ['chg1', 'chg2', 'chg3', 'chg4', 'chg5', 'chg6'],
     lead: 10,
     gap: 6,
     tail: 10,
@@ -235,7 +237,7 @@ export interface Caption {
   end: number;
 }
 
-export type SfxName = 'whoosh' | 'chime' | 'pop' | 'swell';
+export type SfxName = 'felt' | 'chime' | 'pop' | 'swell';
 
 export interface TimedSfx {
   name: SfxName;
@@ -344,15 +346,15 @@ export interface CueDef {
 const firstWord = (lineId: string): string => VO[lineId]?.words[0]?.text ?? '';
 
 export const CUES: CueDef[] = [
-  // scene changes
-  {sfx: 'whoosh', at: {kind: 'shot', shot: 'original', offset: -2}, gainDb: -10},
-  {sfx: 'whoosh', at: {kind: 'shot', shot: 'clipA'}, gainDb: -8},
-  {sfx: 'whoosh', at: {kind: 'shot', shot: 'changes', offset: -2}, gainDb: -10},
-  {sfx: 'whoosh', at: {kind: 'shot', shot: 'clipB'}, gainDb: -8},
-  {sfx: 'whoosh', at: {kind: 'shot', shot: 'clipC'}, gainDb: -9},
+  // scene changes: felt-piano chords instead of the old electronic whoosh
+  {sfx: 'felt', at: {kind: 'shot', shot: 'original', offset: -2}, gainDb: -8},
+  {sfx: 'felt', at: {kind: 'shot', shot: 'clipA'}, gainDb: -6},
+  {sfx: 'felt', at: {kind: 'shot', shot: 'changes', offset: -2}, gainDb: -8},
+  {sfx: 'felt', at: {kind: 'shot', shot: 'clipB'}, gainDb: -6},
+  {sfx: 'felt', at: {kind: 'shot', shot: 'clipC'}, gainDb: -7},
   {sfx: 'swell', at: {kind: 'shot', shot: 'ending', offset: -8}, gainDb: -9},
   // every bullet lands with the first spoken word of its line
-  ...['orig1', 'orig2', 'orig3', 'chg1', 'chg2', 'chg3', 'chg4'].map((id) => ({
+  ...['orig1', 'orig2', 'orig3', 'chg1', 'chg2', 'chg3', 'chg4', 'chg5', 'chg6'].map((id) => ({
     sfx: 'chime' as const,
     at: {kind: 'say' as const, line: id, word: firstWord(id)},
     gainDb: -13,

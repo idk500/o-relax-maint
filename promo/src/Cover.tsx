@@ -9,7 +9,8 @@ type Ratio = '16x9' | '4x3' | '9x16';
 
 const PILLS = ['Android 16 不再闪退', '离线可用', '多轨混音 · 定时关闭'];
 const URL = 'idk500.github.io/o-relax-maint';
-const DISCLAIMER = '非官方社区维护，与 OPPO 无关联';
+const DISCLAIMER = '非官方社区维护，与 oddo 无关联';
+const TRIBUTE = '致敬曾经的 colorOS';
 
 /** Phone mock-up showing public/cover-mixer.png (540x1200, cropped like the clips). */
 const PhoneShot: React.FC<{cx: number; cy: number; frameW: number}> = ({cx, cy, frameW}) => {
@@ -96,12 +97,13 @@ const Shell: React.FC<{children: React.ReactNode}> = ({children}) => (
 export const Cover16x9: React.FC = () => (
   <Shell>
     <Glow cx={1470} cy={520} r={520} />
-    <div style={{position: 'absolute', left: 140, top: 268, fontSize: 44, letterSpacing: 6, color: COLORS.accent}}>社区维护版</div>
-    <div style={{position: 'absolute', left: 134, top: 330, fontSize: 208, fontWeight: 700, lineHeight: 1, color: '#f4fbfa'}}>O Relax</div>
-    <div style={{position: 'absolute', left: 140, top: 566, fontSize: 34, color: COLORS.muted}}>
+    <div style={{position: 'absolute', left: 140, top: 236, fontSize: 44, letterSpacing: 6, color: COLORS.accent}}>社区维护版</div>
+    <div style={{position: 'absolute', left: 143, top: 292, fontSize: 24, letterSpacing: 3, color: COLORS.muted}}>{TRIBUTE}</div>
+    <div style={{position: 'absolute', left: 134, top: 346, fontSize: 208, fontWeight: 700, lineHeight: 1, color: '#f4fbfa'}}>O Relax</div>
+    <div style={{position: 'absolute', left: 140, top: 592, fontSize: 34, color: COLORS.muted}}>
       {VERSION} · Android 8.0 及以上
     </div>
-    <div style={{position: 'absolute', left: 140, top: 652, display: 'flex', gap: 16}}>
+    <div style={{position: 'absolute', left: 140, top: 676, display: 'flex', gap: 16}}>
       {PILLS.map((p) => (
         <Pill key={p} size={30}>
           {p}
@@ -118,10 +120,11 @@ export const Cover16x9: React.FC = () => (
 export const Cover4x3: React.FC = () => (
   <Shell>
     <Glow cx={1120} cy={520} r={400} />
-    <div style={{position: 'absolute', left: 96, top: 250, fontSize: 38, letterSpacing: 5, color: COLORS.accent}}>社区维护版</div>
-    <div style={{position: 'absolute', left: 92, top: 308, fontSize: 168, fontWeight: 700, lineHeight: 1, color: '#f4fbfa'}}>O Relax</div>
-    <div style={{position: 'absolute', left: 96, top: 500, fontSize: 28, color: COLORS.muted}}>{VERSION} · Android 8.0+</div>
-    <div style={{position: 'absolute', left: 96, top: 572, width: 620, display: 'flex', flexWrap: 'wrap', gap: 12}}>
+    <div style={{position: 'absolute', left: 96, top: 232, fontSize: 38, letterSpacing: 5, color: COLORS.accent}}>社区维护版</div>
+    <div style={{position: 'absolute', left: 99, top: 282, fontSize: 20, letterSpacing: 2, color: COLORS.muted}}>{TRIBUTE}</div>
+    <div style={{position: 'absolute', left: 92, top: 326, fontSize: 168, fontWeight: 700, lineHeight: 1, color: '#f4fbfa'}}>O Relax</div>
+    <div style={{position: 'absolute', left: 96, top: 514, fontSize: 28, color: COLORS.muted}}>{VERSION} · Android 8.0+</div>
+    <div style={{position: 'absolute', left: 96, top: 584, width: 620, display: 'flex', flexWrap: 'wrap', gap: 12}}>
       {PILLS.map((p) => (
         <Pill key={p} size={26}>
           {p}
@@ -138,9 +141,10 @@ export const Cover4x3: React.FC = () => (
 export const Cover9x16: React.FC = () => (
   <Shell>
     <Glow cx={540} cy={1120} r={540} />
-    <div style={{position: 'absolute', left: 0, right: 0, top: 214, textAlign: 'center', fontSize: 46, letterSpacing: 8, color: COLORS.accent}}>社区维护版</div>
-    <div style={{position: 'absolute', left: 0, right: 0, top: 292, textAlign: 'center', fontSize: 212, fontWeight: 700, lineHeight: 1, color: '#f4fbfa'}}>O Relax</div>
-    <div style={{position: 'absolute', left: 0, right: 0, top: 526, textAlign: 'center', fontSize: 34, color: COLORS.muted}}>
+    <div style={{position: 'absolute', left: 0, right: 0, top: 196, textAlign: 'center', fontSize: 46, letterSpacing: 8, color: COLORS.accent}}>社区维护版</div>
+    <div style={{position: 'absolute', left: 0, right: 0, top: 254, textAlign: 'center', fontSize: 24, letterSpacing: 3, color: COLORS.muted}}>{TRIBUTE}</div>
+    <div style={{position: 'absolute', left: 0, right: 0, top: 300, textAlign: 'center', fontSize: 212, fontWeight: 700, lineHeight: 1, color: '#f4fbfa'}}>O Relax</div>
+    <div style={{position: 'absolute', left: 0, right: 0, top: 538, textAlign: 'center', fontSize: 34, color: COLORS.muted}}>
       {VERSION} · Android 8.0 及以上
     </div>
     <PhoneShot cx={540} cy={1140} frameW={482} />

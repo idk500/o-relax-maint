@@ -8,13 +8,16 @@ cd "$(dirname "$0")/.."
 
 PY=${PROMO_PY:-python3}
 BROWSER=${BROWSER_EXECUTABLE:-$HOME/Library/Caches/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-mac-arm64/chrome-headless-shell}
-TTS_FLAG=(); [ "${FORCE_TTS:-0}" = "1" ] && TTS_FLAG=(--force)
 
 echo "== 1/7 tsc"
 npx tsc --noEmit
 
 echo "== 2/7 narration (edge-tts)"
-"$PY" tools/tts.py "${TTS_FLAG[@]}"
+if [ "${FORCE_TTS:-0}" = "1" ]; then
+  "$PY" tools/tts.py --force
+else
+  "$PY" tools/tts.py
+fi
 
 echo "== 3/7 timeline"
 node tools/dump_timeline.ts | head -12
