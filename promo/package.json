@@ -1,16 +1,26 @@
 {
   "name": "orelax-promo",
   "private": true,
-  "version": "1.0.0",
-  "description": "O Relax community build - 50 s promo (Remotion, silent; BGM is added at upload time)",
+  "version": "2.0.0",
+  "description": "O Relax community build - 54 s promo (Remotion, data-driven; narration + code-synthesised score)",
   "scripts": {
-    "render": "remotion render src/index.jsx Promo out/O-Relax-promo-139.mp4",
-    "still": "remotion still src/index.jsx Promo"
+    "typecheck": "tsc --noEmit",
+    "timeline": "node tools/dump_timeline.ts",
+    "audio": "bash tools/mix.sh",
+    "stills": "node tools/stills.ts",
+    "render": "remotion render src/index.tsx Promo out/O-Relax-promo-140-silent.mp4",
+    "covers": "remotion still src/index.tsx Cover16x9 out/cover-16x9.png && remotion still src/index.tsx Cover4x3 out/cover-4x3.png && remotion still src/index.tsx Cover9x16 out/cover-9x16.png",
+    "build": "bash tools/build.sh"
   },
   "dependencies": {
     "@remotion/cli": "4.0.553",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "remotion": "4.0.553"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.6.3"
   }
 }

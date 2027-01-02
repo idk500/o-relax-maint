@@ -1,7 +1,7 @@
-# O Relax 社区维护版 · 宣传片（Remotion）
+# O Relax 社区维护版 · 宣传片（Remotion，数据驱动）
 
-成片 `out/O-Relax-promo-139.mp4`：1920×1080、30 fps、1500 帧（50 秒）、**无音轨**
-（刻意不含 OPPO 的任何音频，BGM 在上传时另加）。
+成片 `out/O-Relax-promo-140.mp4`：1920×1080、30 fps、1620 帧（54 秒）、AAC 192k。
+旁白（微软 edge-tts 晓晓）、BGM 与音效全部由代码合成，无任何第三方素材。
 
 版本（`package.json` 固定）：remotion 4.0.553、@remotion/cli 4.0.553、react 19.3.1、react-dom 19.3.1。
 渲染用本机已有的 Chrome Headless Shell，不联网下载浏览器：
@@ -10,74 +10,57 @@
 $HOME/Library/Caches/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-mac-arm64/chrome-headless-shell
 ```
 
-## 重渲染
+## 结构
+
+- **`src/spec.ts` 是唯一的时间轴事实来源**：镜头表（title / points / clip / ending）、
+  每个镜头的旁白行、lead/gap/tail、clip 的分段（srcStart/srcEnd）、音效 cue。
+  镜头长度 = max(minBeats, 旁白实测时长向上取整到 90 BPM 拍格)（1 拍 = 20 帧）。
+- `src/lines.json`：旁白文本。`src/generated/vo.json`：tools/tts.py 逐句生成音频后
+  写出的逐字时间戳（WordBoundary）。
+- `src/Promo.tsx` + `src/components/`：渲染层，全部从 timeline 读数据，不写死帧号。
+  字幕、要点条目、音效都锚定在 `sayAt(lineId, word)`（说出口的那一帧），锚点拼错会抛错。
+- `src/Cover.tsx`：三比例封面（16:9 / 4:3 / 9:16），同一份数据。
+- 素材录屏在 `public/clipA.mp4`（选场景）、`clipB2.mp4`（混音面板）、`clipC.mp4`
+  （关于页 → 打开项目主页），均为 540×1200 模拟器实录、转 30 fps CFR。
+
+## 全链路重建
+
+需要：Node、一个含 edge-tts / numpy / imageio-ffmpeg 的 venv（`export PROMO_PY=...`）。
 
 ```sh
-npm install
-npx remotion render src/index.jsx Promo out/O-Relax-promo-139.mp4 \
-  --browser-executable="$HOME/Library/Caches/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-mac-arm64/chrome-headless-shell" \
-  --codec=h264 --crf=15 --log=error
-# 单帧
-npx remotion still src/index.jsx Promo out/f440.png --frame 440 --browser-executable=<同上>
-# 探测
-npx remotion ffprobe out/O-Relax-promo-139.mp4
+bash tools/build.sh               # tsc -> TTS -> timeline -> 合成 -> 混音 -> 渲染 -> mux -> 封面
+FORCE_TTS=1 bash tools/build.sh   # 改了 src/lines.json 后强制重生成旁白
 ```
 
-默认 CRF 下成片只有 4.8 MB（画面多为静态深色）；`--crf=15` 得到 6.5 MB、约 1.0 Mbps，文字更清楚，
-上传前若平台会二次转码可再按需提高码率。渲染 1500 帧约 50 秒。
+分步：`tools/tts.py`（旁白）、`node tools/dump_timeline.ts`（时间轴校验输出）、
+`tools/synth.py`（BGM/音效/旁白总线）、`tools/mix.sh`（sidechain 闪避 + loudnorm）、
+`tools/stills.ts`（半分辨率审片静帧）、`tools/mux.sh`（视频 + 音轨合成）、
+`tools/build.sh`（串起全部）。
 
-## 成片结构（`src/index.jsx`）
+## 修改要点
 
-| 段 | 帧 | 内容 |
-|---|---|---|
-| 片头 | 0–90 | 「O Relax」160 px 强调色，副标题「社区维护版 · 2.2.36-maint」；0–30 淡入上移，75–90 淡出 |
-| 原版 | 90–390 | 小标签「原版 O Relax」+ 3 条要点，第 i 条在 90+80·i 出现 |
-| 画面 A | 390–570 | clipA，源 1.5 s → 17.1 s（2.6×）：暂停的聆听页 → 选场景面板 → 下滑、回滑 → 点白噪音开始播放 |
-| 改进 | 570–930 | 小标签「维护版改进」+ 4 条要点 |
-| 画面 B | 930–1110 | clipB，源 0 s → 6 s（1×）：青松古刹播放中 |
-| 画面 C | 1110–1260 | clipC 剪成三刀：设置页 0.0–1.0 s（2×）、About 页 2.0–7.6 s（1.75×）、已加载的项目主页 10.2–13.2 s（2.31×），浏览器启动的白屏被硬切掉 |
-| 片尾 | 1260–1500 | 主页地址 / 反馈渠道 / 致谢三行 + 底部免责一行；1260–1290 淡入，1470–1500 淡出 |
+- 改文案 → `src/lines.json`（`FORCE_TTS=1` 重建）；改节奏/镜头 → `src/spec.ts`；
+  改画面样式 → `src/theme.ts` / `src/layout.ts` / `src/components/`。
+- 成片时长由旁白实测时长推导，改文本会自动改镜头长度并对齐到拍格。
+- clip 的分段 `srcStart/srcEnd` 按素材文件内时间写（30 fps CFR 后的时间），
+  转场帧用逐帧抽帧 + 像素扫描定位（`tools/stills.ts` 之外另用一次性脚本）。
+- 素材录屏不进仓库（`public/*.mp4` 在 `.gitignore` 里），重建时先把三段录屏放回
+  `public/`；v139 及更早的素材与成片归档在运行目录（run5/run6 的 `promo/clips/`）。
 
-手机框：外框 470×928 圆角 48（`#16211f`），内屏 442×900 圆角 36；录屏 540×1200 裁掉顶部 40 px（状态栏）、
-底部 60 px（导航栏），段内整体 scale 1.00→1.04。切换都是硬切。
+## 录素材（沿用 v139 的经验）
 
-## 素材（`public/`，不随源码公开）
-
-| 文件 | 时长 | 内容 |
-|---|---|---|
-| `clipA.mp4` | 24 s 录制 | 聆听页（暂停）→ 选场景面板 → 下滑、回滑 → 点白噪音开始播放 → 关面板 |
-| `clipB.mp4` | 18 s 录制 | 青松古刹播放中静置（先轻点一下让控件显示） |
-| `clipC.mp4` | 22 s 录制 | 设置 → About 页（停 5 秒）→ 点第 4 行「Project page & feedback」→ 浏览器打开项目主页 → 页面上下滑一次 |
-
-录法（模拟器，维护版 offline 构建，注入开关开，飞行模式关）：
-
-```sh
-emulator -avd ncm_test -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu host   # 软件渲染下录屏只有 3–5 fps
-adb -s emulator-5554 shell screenrecord --size 540x1200 --bit-rate 6M --time-limit 24 /sdcard/clipA.mp4 &
-adb -s emulator-5554 shell input tap 540 2268      # 期间每 1–3 秒一个动作
-adb -s emulator-5554 pull /sdcard/clipA.mp4 .
-```
-
-踩过的坑：
-
-- `--size` 只缩放录屏，显示器仍是 1080×2400，点按坐标按 1080×2400 写。
-- 播放控件几秒后自动隐藏，隐藏时第一下点击只是唤出控件。判断播放/暂停用
-  `adb shell dumpsys media_session | grep -m1 -o 'state=[A-Z_]*'`，判断面板开合看截图左上角的收起箭头。
-- 录屏文件的时间戳不等于墙钟（24 s 墙钟可能对应 30 s 文件），成片里的起止时间一律按文件内时间写，
-  用逐秒抽帧（`npx remotion ffmpeg -ss <秒> -i public/clipX.mp4 -frames:v 1 f.png`）核对。
+- 模拟器：`emulator -avd ncm_test -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu host`
+  （软件渲染下录屏只有 3–5 fps）。
+- `screenrecord --size 540x1200 --bit-rate 6M` 只缩放录屏，点按坐标仍按 1080×2400 写。
+- 录屏 `--time-limit` 到点前文件不收尾（无 moov），**等 5 秒以上再 pull**。
+- 播放控件几秒自动隐藏：先点屏幕上半部唤醒，再点目标（听页点 (540,300) 唤醒）。
 - 静态画面不产生新帧；想让画面多停留就滑动一下。
-- 自带的 ffmpeg 是精简版，只有 `scale` 滤镜，没有 tile / fps。
-
-## 换文案 / 调节奏
-
-- 要点文字：`ORIGINAL`、`CHANGES` 数组（每条 ≤ 22 个汉字，60 px 一行放得下）。
-- 片头副标题、片尾三行：`Opening`、`Ending` 组件。
-- 每段画面的起止与倍速：`Promo` 里各 `Clip` 的 `startFrom`（源帧，按 30 fps 计）与 `rate`；
-  源时间 = (startFrom + 段内帧 × rate) / 30。
-- 颜色、字体：文件顶部常量（与主页一致）。
+- v140 的听页实测坐标：☰ (985,296)、About O Relax 入口在设置页 (295,1573)、
+  暂停键 (540,1598)、场景按钮 (540,2268)、混音按钮 (540,1935)。
 
 ## 发布前
 
-- 加 BGM 后再上传；B 站投稿用 idk500 账号。
+- B 站投稿用 idk500 账号；成片与封面见 `out/`，标题/简介/标签见运行目录的
+  `promo/publish.md`。
 - 成片里的手机画面来自模拟器（AOSP、英文系统、WebView 测试浏览器），浏览器标题栏会显示
-  "WebView Browser Tester"；想换成真机录屏，按上表重录三段素材并同步调整 `startFrom` / `rate`。
+  "WebView Browser Tester"；想换成真机录屏，重录三段素材并同步调整 `spec.ts` 的分段。
