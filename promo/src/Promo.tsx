@@ -24,7 +24,12 @@ export const Promo: React.FC<PromoProps> = ({guides = false}) => {
         <Sequence key={shot.id} from={shot.start} durationInFrames={shot.dur} name={shot.id}>
           {shot.kind === 'title' ? <Opening duration={shot.dur} /> : null}
           {shot.kind === 'points' ? (
-            <Points label={shot.label ?? ''} items={shot.items} duration={shot.dur} />
+            <Points
+              label={shot.label ?? ''}
+              items={shot.items}
+              duration={shot.dur}
+              screenshot={shot.id === 'original' ? 'shot-listen.png' : undefined}
+            />
           ) : null}
           {shot.kind === 'clip' ? (
             <Phone duration={shot.dur}>

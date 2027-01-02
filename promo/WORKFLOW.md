@@ -40,6 +40,7 @@ PROMO_PY=<run目录>/.tools/venv/bin/python bash tools/build.sh
 |---|---|---|
 | 旁白文案 | `src/lines.json` | 直接 `build.sh`（字幕/拍格自动跟随） |
 | 改进清单/片尾文案 | `spec.ts` 的 `CHANGES`/`ENDING` | 同上；注意 `vo` 列表要与 lines.json 的 id 对齐 |
+| 原版镜头右侧截图 | `public/shot-listen.png`（clipA 0.75s 抽帧，540×1200，本地生成、不进公开仓） | 换素材重抽即可；`Promo.tsx` 只给 `original` 镜头传 `screenshot` |
 | 转场/落点音效 | `spec.ts` 的 `CUES`（锚点：`shot`/`say`/`src` 三种） | `sayAt` 锚词必须在对应旁白里，否则报错 |
 | 音色 | `tools/synth.py` | 只跑 build.sh 的 3/4/5 段即可，不必重渲染画面 |
 | 换录屏素材 | 重录后转 30 fps CFR，逐段像素扫描找转场帧 | 更新 `spec.ts` 里对应 shot 的 `pieces`（srcStart/srcEnd） |
@@ -70,6 +71,11 @@ PROMO_PY=<run目录>/.tools/venv/bin/python bash tools/build.sh
 5. 混音后响度 -15 LUFS；BGM 总线 -27 dBFS RMS、旁白 -19 dBFS，sidechain 闪避保清晰。
 6. 换模型/中断后重建：先 `node tools/dump_timeline.ts` 确认时间轴，再决定从哪段续跑。
 7. 公开仓同步只提交 `src/` 与 `tools/`（不含 clips/ 录屏与 out/ 成片，媒体过导出闸门）。
+8. macOS 自带 bash 3.2 的坑：空数组 + `set -u` 会报 unbound variable（build.sh 已改 if
+   分支）；`ffmpeg | grep | head -1` 在 pipefail 下 head 提前关管会让 grep 吃 SIGPIPE
+   退出 141，脚本尾部的 cosmetic 管道要加 `|| true`（mix.sh 已修）。
+9. points 镜头排版余量：6 条 bullet 会压到字幕带，5 条以内节奏正常；加条目前先
+   `dump_timeline.ts` 看 changes 镜头帧数并抽帧目检。
 
 ## 7. 发布件同步
 

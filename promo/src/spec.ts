@@ -61,7 +61,6 @@ export const ORIGINAL = ['自然声场景 · 音乐 · 彩色噪音', '多条音
 export const CHANGES = [
   '新系统适配：Android 16 不再闪退',
   '杜比内容与异世界场景可手动开启',
-  '场景内置，离线也有全部场景',
   '关于页直达项目主页与问题反馈',
   '摘下耳机，自动暂停播放',
   '适配流体云等新功能',
@@ -147,7 +146,7 @@ export const SHOTS: ShotDef[] = [
     kind: 'points',
     label: '维护版改进',
     items: CHANGES,
-    vo: ['chg1', 'chg2', 'chg3', 'chg4', 'chg5', 'chg6'],
+    vo: ['chg1', 'chg2', 'chg4', 'chg5', 'chg6'],
     lead: 10,
     gap: 6,
     tail: 10,
@@ -354,7 +353,7 @@ export const CUES: CueDef[] = [
   {sfx: 'felt', at: {kind: 'shot', shot: 'clipC'}, gainDb: -7},
   {sfx: 'swell', at: {kind: 'shot', shot: 'ending', offset: -8}, gainDb: -9},
   // every bullet lands with the first spoken word of its line
-  ...['orig1', 'orig2', 'orig3', 'chg1', 'chg2', 'chg3', 'chg4', 'chg5', 'chg6'].map((id) => ({
+  ...['orig1', 'orig2', 'orig3', 'chg1', 'chg2', 'chg4', 'chg5', 'chg6'].map((id) => ({
     sfx: 'chime' as const,
     at: {kind: 'say' as const, line: id, word: firstWord(id)},
     gainDb: -13,

@@ -19,4 +19,6 @@ T=$(node -e "const t=require('./build/timeline.json'); console.log((t.totalFrame
   -map "[aout]" -ar 48000 -c:a pcm_s16le build/mix.wav
 
 echo "mix.wav  target ${T}s"
-"$FFMPEG" -hide_banner -i build/mix.wav 2>&1 | grep -E 'Duration' | head -1
+# note: `|| true` — head closes the pipe after the first match, grep then dies
+# with SIGPIPE (141) and pipefail would fail the whole script on a cosmetic line
+"$FFMPEG" -hide_banner -i build/mix.wav 2>&1 | grep -E 'Duration' | head -1 || true

@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, Easing, interpolate, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Easing, Img, interpolate, staticFile, useCurrentFrame} from 'remotion';
 import {useLayout} from '../layout';
 import {COLORS} from '../theme';
 import type {TimedItem} from '../spec';
@@ -11,16 +11,63 @@ interface PointsProps {
   label: string;
   items: TimedItem[];
   duration: number;
+  /** optional real-app screenshot shown in a phone frame on the right (540x1200 asset in public/) */
+  screenshot?: string;
 }
+
+/** Real-app still inside the film's phone frame; fades in with the first bullet. */
+const Shot: React.FC<{asset: string}> = ({asset}) => {
+  const f = useCurrentFrame();
+  const tk = useLayout();
+  const p = tk.phone;
+  const k = p.frameW / 470;
+  const screenW = p.screenW;
+  const screenH = p.screenH;
+  const imgH = (screenW / 540) * 1200;
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: tk.w - p.frameW - 96 * tk.s,
+        top: p.cy - p.frameH / 2,
+        width: p.frameW,
+        height: p.frameH,
+        borderRadius: p.frameR,
+        background: COLORS.frame,
+        boxShadow: '0 30px 90px rgba(0,0,0,0.55)',
+        opacity: interpolate(f, [6, 26], [0, 1], clamp),
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          left: (p.frameW - screenW) / 2,
+          top: (p.frameH - screenH) / 2,
+          width: screenW,
+          height: screenH,
+          borderRadius: p.screenR,
+          overflow: 'hidden',
+          background: '#000',
+        }}
+      >
+        <Img
+          src={staticFile(asset)}
+          style={{position: 'absolute', left: 0, top: (screenH - imgH) / 2, width: screenW, height: imgH}}
+        />
+      </div>
+    </div>
+  );
+};
 
 /** Muted label top-left, then one bullet per narration line; each item's frame is
  *  anchored to the exit of the first spoken word of its line (see spec.ts). */
-export const Points: React.FC<PointsProps> = ({label, items}) => {
+export const Points: React.FC<PointsProps> = ({label, items, screenshot}) => {
   const f = useCurrentFrame();
   const tk = useLayout();
   const p = tk.points;
   return (
     <AbsoluteFill style={{backgroundColor: COLORS.bg}}>
+      {screenshot ? <Shot asset={screenshot} /> : null}
       <div
         style={{
           position: 'absolute',
