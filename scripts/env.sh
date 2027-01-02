@@ -16,7 +16,7 @@ DECODED="$MAINT_BUILD/decoded"
 UNSIGNED="$MAINT_BUILD/unsigned.apk"
 # Release identity of the build this tree produces (verify.sh asserts both).
 MAINT_VC=140
-MAINT_VN="2.2.37-maint"
+MAINT_VN="idk500-270102"
 OUT_APK="$MAINT/out/O-Relax-maint-${MAINT_VC}.apk"
 # android.jar used as bootclasspath / d8 lib. Keep at the targetSdk level (35 is the
 # newest platform installed here; 36 would hide the need for the reflective API-36 calls).

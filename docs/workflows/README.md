@@ -16,6 +16,7 @@
 | 更新项目主页 `docs/index.html`、公开 `README.md`、脱敏同步公开仓并部署 Pages | **[03-landing-page-public-sync.md](03-landing-page-public-sync.md)** | `bash promo/tools/export-gate.sh .`、CDP 390 px 视口校验、`git commit`（`idk500`） | `export-gate.sh` **5/5 全 0 违规** + 390 px `scrollWidth <= 390` + 不自动 `git push` |
 | 启动 GPU 模拟器、切换中文环境、执行 UI 验收与 30 fps CFR 录屏/剪点检测 | **[04-emulator-qa-recording.md](04-emulator-qa-recording.md)** | `emulator -avd ncm_test ... -gpu host`、`adb -s emulator-5554 screenrecord`、`adb emu kill` | 严格绑定 `-s emulator-5554` + 录屏后等 6 s 再 pull + 结束后关闭模拟器 |
 | 执行 NAS 局域网增量冷备、写跨会话交接文档、核对红线与排期长期 Backlog | **[05-backup-handover-governance.md](05-backup-handover-governance.md)** | `zsh $WS/orelax-re/tools/backup-to-nas.sh --dry-run` → 真跑 | `backup-to-nas.sh.verify.py` 双端 SHA-256 零差异 + 三仓 `git bundle verify` |
+| 用精简 V 模型派发原子任务卡给经济型 AI 并防质量退化 | **[06-vmodel-dev-workflow.md](06-vmodel-dev-workflow.md)** | 按 L1→L3 任务卡模板派发 + 独立只读 Verifier 走 R3→R1 门禁 | 单文件独占锁 + 可执行 DoD 全绿 + 证据三分法回报 |
 
 ---
 
@@ -34,4 +35,5 @@
 - 项目总览与安装说明：[../../README.md](../../README.md)
 - 项目主页源码：[../index.html](../index.html)（线上：`https://idk500.github.io/o-relax-maint/`）
 - 逐版构建与验收基线：[../baselines/](../baselines/)（`134.md` – `140.md`）
+- 下阶段工程蓝图（P0/P1 自研声景）：[../plans/self-developed-scenes-p0-p1.md](../plans/self-developed-scenes-p0-p1.md)
 - 宣传片工程细则与速查：[../../promo/WORKFLOW.md](../../promo/WORKFLOW.md) · [../../promo/README.md](../../promo/README.md)

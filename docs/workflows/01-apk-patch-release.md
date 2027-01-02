@@ -55,7 +55,7 @@ git checkout -b round-8 round-7
 - **最小 Smali 钩子**放 `patches/NNNN-name.py`：只做最小字节码桥接（调用 `com.orelax.maint.*` 静态方法），所有复杂分支和容错逻辑全部留在 Java 层。
 - **锚点唯一性铁律**：每个 `patches/*.py` 的替换锚点必须断言 `count == 1`，拒绝模糊匹配；`scripts/apply-patches.sh` 按文件名升序使用 `python3 -I` 依次执行。
 
-### 3.2 现行补丁栈总览（截至 v140 / `2.2.37-maint`）
+### 3.2 现行补丁栈总览（截至 v140 / `idk500-270102`）
 
 | 补丁 | 作用 |
 |---|---|

@@ -37,39 +37,39 @@ VO_OUT = ROOT / "src" / "generated" / "vo.json"
 VO_DIR = ROOT / "build" / "vo"
 DEFAULT_AUDITION_DIR = ROOT.parent.parent / "orelax-maint-run6-2027-01-02" / "promo" / "audition"
 
-# Main promo defaults — warm, calm storytelling delivery (no broadcast stiffness)
-DEFAULT_VOICE = "zh-CN-YunxiNeural"
-DEFAULT_RATE = "-6%"
-DEFAULT_PITCH = "-1Hz"
+# Main promo defaults — softened warm Xiaoxiao delivery (paired with silky warmth/de-ess EQ in mix.sh)
+DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural"
+DEFAULT_RATE = "-8%"
+DEFAULT_PITCH = "-3Hz"
 
-# 3 audition presets for side-by-side comparison (different calm voices + oddo readings)
+# 3 warm emotional female audition presets (matching 'o-duo' / 欧多 pronunciation)
 AUDITION_PRESETS = [
     {
-        "slug": "01-yunxi-warm-ODDO",
-        "title": "Option 1 · 温润舒缓男声 + O-D-D-O 字母读法（v5 默认）",
-        "voice": "zh-CN-YunxiNeural",
-        "rate": "-6%",
-        "pitch": "-1Hz",
-        "oddo_speak": "O-D-D-O",
-        "notes": "叙事感柔和、偏深夜电台/冥想陪伴气质，去除了播音腔；oddo 按英文逐字母清晰拼读为 O-D-D-O。",
+        "slug": "04-ava-warm-oduo",
+        "title": "Option 04 · 温暖情绪陪伴女声（AvaMultilingual）+ 欧多",
+        "voice": "en-US-AvaMultilingualNeural",
+        "rate": "-5%",
+        "pitch": "+0Hz",
+        "oddo_speak": "欧多",
+        "notes": "最像真人陪伴聊天的温暖呼吸感女声，情绪饱满柔和、零播音腔，中英混读极为丝滑；oddo 读作「欧多」。",
     },
     {
-        "slug": "02-xiaoxiao-soft-ODDO",
-        "title": "Option 2 · 柔化慢速女声 + O-D-D-O 字母读法",
-        "voice": "zh-CN-XiaoxiaoNeural",
-        "rate": "-8%",
-        "pitch": "-3Hz",
-        "oddo_speak": "O-D-D-O",
-        "notes": "在 v4 晓晓基础上放慢语速 (-8%) 并微降音高 (-3Hz)，显著弱化硬播音感；oddo 读作清晰的英文 O-D-D-O。",
+        "slug": "05-hsiaochen-healing-oduo",
+        "title": "Option 05 · 温柔助眠治愈女声（HsiaoChen）+ 欧多",
+        "voice": "zh-TW-HsiaoChenNeural",
+        "rate": "-5%",
+        "pitch": "-1Hz",
+        "oddo_speak": "欧多",
+        "notes": "经典温柔助眠/冥想陪伴女声，声线绵软松弛、完全不冲耳；oddo 读作「欧多」。",
     },
     {
-        "slug": "03-yunxi-warm-Ohdo",
-        "title": "Option 3 · 温润舒缓男声 + Oh-do 英文词读法（同音色读音 A/B 对比）",
-        "voice": "zh-CN-YunxiNeural",
+        "slug": "06-xiaoyi-gentle-oduo",
+        "title": "Option 06 · 轻柔亲近大陆女声（Xiaoyi）+ 欧多",
+        "voice": "zh-CN-XiaoyiNeural",
         "rate": "-6%",
         "pitch": "-1Hz",
-        "oddo_speak": "Oh-do",
-        "notes": "与 Option 1 同音色单变量对比：oddo 采用偏自然英文词音标化拼法 Oh-do（近似欧度，柔和连贯，无「奥抖」生硬感）。",
+        "oddo_speak": "欧多",
+        "notes": "标准大陆普通话（zh-CN）里情绪最柔和自然的女声，比晓晓少了播音硬感；oddo 读作「欧多」。",
     },
 ]
 
@@ -158,7 +158,7 @@ def render_audition(audition_dir: pathlib.Path) -> int:
             ("title", "O Relax，社区维护版。"),
             ("clipA", "选个场景，白噪音立刻响起。"),
             ("chg7", "非 ColorOS 手机也可以使用了。"),
-            ("end2", f"感谢 {oddo_speak} 曾经的付出。"),
+            ("end2", f"感谢{oddo_speak}曾经的付出。"),
         ]
 
         segments: list[np.ndarray] = []
@@ -213,14 +213,16 @@ def render_audition(audition_dir: pathlib.Path) -> int:
         synth.write_wav(sfx_wav, sfx)
         synth.write_wav(vo_wav, vo_bus)
 
-        # Mix with gentle voice conditioning + bgm-only sidechain ducking
+        # Mix with silky vocal warmth/de-ess EQ + BGM-only sidechain ducking (matches mix.sh)
         subprocess.run(
             [
                 ff, "-hide_banner", "-loglevel", "error", "-y",
                 "-i", str(bgm_wav), "-i", str(sfx_wav), "-i", str(vo_wav),
                 "-filter_complex",
                 "[2:a]pan=stereo|c0=c0|c1=c0,highpass=f=85,"
-                "acompressor=threshold=0.05:ratio=3.2:attack=10:release=140:knee=4:makeup=1.9,"
+                "equalizer=f=220:t=q:w=0.9:g=1.2,equalizer=f=3400:t=q:w=1.2:g=-1.5,"
+                "equalizer=f=6400:t=q:w=1.3:g=-2.8,highshelf=f=9000:t=q:w=0.7:g=-1.8,"
+                "acompressor=threshold=0.05:ratio=3.0:attack=14:release=160:knee=4:makeup=1.9,"
                 "alimiter=limit=0.398:attack=5:release=60:level=false,asplit=2[vo_sc][vo_mix];"
                 "[0:a][vo_sc]sidechaincompress=threshold=0.025:ratio=4.5:attack=15:release=520:knee=4[bgm_ducked];"
                 f"[bgm_ducked][1:a][vo_mix]amix=inputs=3:duration=longest:normalize=0,apad=whole_dur={total_s:.3f},atrim=0:{total_s:.3f}[pre]",

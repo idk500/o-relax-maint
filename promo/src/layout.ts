@@ -1,6 +1,40 @@
 // Responsive layout tokens for O Relax Promo v5 (16:9 1920x1080 & 9:16 1080x1920).
 // Components never hard-code pixel positions: every metric comes from useLayout().
+// Includes Bilibili safe-zone contracts adapted from fairy-video-kit + locked v5 specs.
 import {useVideoConfig} from 'remotion';
+
+export interface SafeRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Bilibili safe-zone constants (adapted from fairy-video-kit + locked O Relax v5 spec):
+ * - Video 16:9: fixed top-right interactive component safe zone (no extra transition padding),
+ *   plus bottom 120px player control bar reference.
+ * - Video 9:16: bottom 220px platform UI / gesture forbidden zone (y: 1700..1920).
+ * - Covers 16:9 & 4:3: bottom-left >=15% UI safe zone (38% width x 22% height) 100% clear of
+ *   text/pills/URL/disclaimer, plus bottom-right duration badge corner kept clear.
+ */
+export const BILIBILI_SAFE_ZONES = {
+  video16x9: {
+    interactiveTopRight: {x: 1360, y: 44, w: 500, h: 140} as SafeRect,
+    playerBarBottom: {x: 0, y: 960, w: 1920, h: 120} as SafeRect,
+  },
+  video9x16: {
+    platformBottom: {x: 0, y: 1700, w: 1080, h: 220} as SafeRect,
+  },
+  cover16x9: {
+    bottomLeftUi: {x: 0, y: 842, w: 730, h: 238} as SafeRect,
+    bottomRightDuration: {x: 1740, y: 950, w: 180, h: 130} as SafeRect,
+  },
+  cover4x3: {
+    bottomLeftUi: {x: 0, y: 842, w: 547, h: 238} as SafeRect,
+    bottomRightDuration: {x: 1336, y: 950, w: 104, h: 130} as SafeRect,
+  },
+} as const;
 
 export interface CardLayout {
   x: number;
@@ -27,6 +61,11 @@ export interface Tokens {
   isPortrait: boolean;
   /** uniform scale relative to reference canvas (1920x1080 for landscape, 1080x1920 for portrait) */
   s: number;
+  /** scaled Bilibili interactive / platform UI safe zones for Guides & QA */
+  safeZones: {
+    interactiveTopRight: SafeRect | null;
+    platformBottom: SafeRect;
+  };
   progress: {
     top: number;
     marginX: number;
@@ -106,6 +145,13 @@ export interface Tokens {
   guide: {margin: number; bottom: number};
 }
 
+const scaleRect = (r: SafeRect, s: number): SafeRect => ({
+  x: r.x * s,
+  y: r.y * s,
+  w: r.w * s,
+  h: r.h * s,
+});
+
 /** Build responsive tokens for any canvas size (16:9 landscape or 9:16 portrait). */
 export function makeTokens(w: number, h: number): Tokens {
   const isPortrait = h > w;
@@ -113,19 +159,23 @@ export function makeTokens(w: number, h: number): Tokens {
   if (isPortrait) {
     const s = Math.min(w / 1080, h / 1920);
     const cx = w / 2;
-    const frameW = 620 * s;
-    const frameH = frameW * (928 / 470); // ~1224
+    const frameW = 588 * s;
+    const frameH = frameW * (928 / 470); // ~1161
     const screenW = frameW * (442 / 470);
     const screenH = frameH * (900 / 928);
 
-    const origPhoneW = 356 * s;
-    const origPhoneH = origPhoneW * (928 / 470); // ~703
+    const origPhoneW = 340 * s;
+    const origPhoneH = origPhoneW * (928 / 470); // ~671
 
     return {
       w,
       h,
       isPortrait: true,
       s,
+      safeZones: {
+        interactiveTopRight: null,
+        platformBottom: scaleRect(BILIBILI_SAFE_ZONES.video9x16.platformBottom, s),
+      },
       progress: {
         top: 30 * s,
         marginX: 64 * s,
@@ -133,50 +183,30 @@ export function makeTokens(w: number, h: number): Tokens {
         gap: 8 * s,
       },
       title: {
-        emblemY: 670 * s,
+        emblemY: 640 * s,
         emblemSize: 132 * s,
         size: 176 * s,
-        y: 880 * s,
+        y: 850 * s,
         subSize: 40 * s,
-        subY: 1026 * s,
+        subY: 996 * s,
         tributeSize: 28 * s,
-        tributeY: 1126 * s,
+        tributeY: 1096 * s,
       },
       points: {
         labelX: 72 * s,
-        labelY: 134 * s,
+        labelY: 126 * s,
         labelSize: 28 * s,
-        firstY: 332 * s,
-        stepY: 204 * s,
+        firstY: 318 * s,
+        stepY: 198 * s,
         dotX: 96 * s,
         dotSize: 10 * s,
         textX: 132 * s,
         textSize: 36 * s,
         original: {
           x: 72 * s,
-          y: 968 * s,
+          y: 924 * s,
           w: 936 * s,
-          h: 146 * s,
-          gapX: 0,
-          gapY: 22 * s,
-          cols: 1,
-          radius: 26 * s,
-          iconBox: 64 * s,
-          iconSize: 32 * s,
-          tagSize: 22 * s,
-          textSize: 34 * s,
-          padX: 30 * s,
-          padY: 22 * s,
-          phoneCx: cx,
-          phoneCy: 558 * s,
-          phoneFrameW: origPhoneW,
-          phoneFrameH: origPhoneH,
-        },
-        changes: {
-          x: 72 * s,
-          y: 240 * s,
-          w: 936 * s,
-          h: 184 * s,
+          h: 142 * s,
           gapX: 0,
           gapY: 20 * s,
           cols: 1,
@@ -186,18 +216,38 @@ export function makeTokens(w: number, h: number): Tokens {
           tagSize: 22 * s,
           textSize: 34 * s,
           padX: 30 * s,
-          padY: 22 * s,
+          padY: 20 * s,
+          phoneCx: cx,
+          phoneCy: 534 * s,
+          phoneFrameW: origPhoneW,
+          phoneFrameH: origPhoneH,
+        },
+        changes: {
+          x: 72 * s,
+          y: 228 * s,
+          w: 936 * s,
+          h: 180 * s,
+          gapX: 0,
+          gapY: 18 * s,
+          cols: 1,
+          radius: 26 * s,
+          iconBox: 60 * s,
+          iconSize: 30 * s,
+          tagSize: 22 * s,
+          textSize: 34 * s,
+          padX: 30 * s,
+          padY: 20 * s,
         },
       },
       phone: {
         cx,
-        cy: 918 * s,
+        cy: 890 * s,
         frameW,
         frameH,
-        frameR: 58 * s,
+        frameR: 56 * s,
         screenW,
         screenH,
-        screenR: 44 * s,
+        screenR: 42 * s,
         cropTop: 64,
         cropBottom: 64,
         clipW: 540,
@@ -205,25 +255,26 @@ export function makeTokens(w: number, h: number): Tokens {
         maxZoom: 1.03,
         badge: {
           x: 72 * s,
-          y: 138 * s,
+          y: 128 * s,
           w: 936 * s,
           align: 'center',
           titleSize: 34 * s,
           subSize: 24 * s,
         },
       },
+      // Captions stay cleanly above fairy-video-kit's 220px portrait platform UI zone (y < 1700)
       caption: {
-        y: 1696 * s,
+        y: 1618 * s,
         size: 38 * s,
         maxWidth: 920 * s,
         padX: 32 * s,
-        padY: 16 * s,
+        padY: 14 * s,
         radius: 24 * s,
       },
       ending: {
         card: {
           x: 68 * s,
-          y: 440 * s,
+          y: 410 * s,
           w: 944 * s,
           h: 880 * s,
           radius: 36 * s,
@@ -232,19 +283,20 @@ export function makeTokens(w: number, h: number): Tokens {
         },
         emblemSize: 82 * s,
         rows: [
-          {y: 740 * s, size: 36 * s},
-          {y: 860 * s, size: 30 * s},
-          {y: 1020 * s, size: 30 * s},
-          {y: 1120 * s, size: 32 * s},
+          {y: 710 * s, size: 36 * s},
+          {y: 830 * s, size: 30 * s},
+          {y: 990 * s, size: 30 * s},
+          {y: 1090 * s, size: 32 * s},
         ],
-        disclaimerY: 1716 * s,
+        disclaimerY: 1640 * s,
         disclaimerSize: 26 * s,
       },
-      guide: {margin: 64 * s, bottom: 260 * s},
+      guide: {margin: 64 * s, bottom: 220 * s},
     };
   }
 
   // 16:9 Landscape (reference: 1920x1080)
+  // Every shot clears BILIBILI_SAFE_ZONES.video16x9.interactiveTopRight (x: 1360..1860, y: 44..184)
   const s = Math.min(w / 1920, h / 1080);
   const cx = w / 2;
   const frameW = 434 * s;
@@ -252,14 +304,19 @@ export function makeTokens(w: number, h: number): Tokens {
   const screenW = frameW * (442 / 470);
   const screenH = frameH * (900 / 928);
 
-  const origPhoneW = 436 * s;
-  const origPhoneH = origPhoneW * (928 / 470); // ~861
+  // Original shot phone sits cleanly below y=184 interactive top-right zone (y: 205..923)
+  const origPhoneW = 364 * s;
+  const origPhoneH = origPhoneW * (928 / 470); // ~719
 
   return {
     w,
     h,
     isPortrait: false,
     s,
+    safeZones: {
+      interactiveTopRight: scaleRect(BILIBILI_SAFE_ZONES.video16x9.interactiveTopRight, s),
+      platformBottom: scaleRect(BILIBILI_SAFE_ZONES.video16x9.playerBarBottom, s),
+    },
     progress: {
       top: 18 * s,
       marginX: 112 * s,
@@ -302,7 +359,7 @@ export function makeTokens(w: number, h: number): Tokens {
         padX: 32 * s,
         padY: 24 * s,
         phoneCx: 1538 * s,
-        phoneCy: 492 * s,
+        phoneCy: 564 * s,
         phoneFrameW: origPhoneW,
         phoneFrameH: origPhoneH,
       },
@@ -354,27 +411,28 @@ export function makeTokens(w: number, h: number): Tokens {
       padY: 13 * s,
       radius: 22 * s,
     },
+    // Ending card starts at y=196 (> 184), clearing the top-right interactive zone completely
     ending: {
       card: {
         x: 360 * s,
-        y: 164 * s,
+        y: 196 * s,
         w: 1200 * s,
-        h: 696 * s,
+        h: 664 * s,
         radius: 32 * s,
         padX: 72 * s,
-        padY: 56 * s,
+        padY: 50 * s,
       },
-      emblemSize: 70 * s,
+      emblemSize: 66 * s,
       rows: [
-        {y: 420 * s, size: 42 * s},
-        {y: 516 * s, size: 32 * s},
-        {y: 632 * s, size: 30 * s},
-        {y: 710 * s, size: 32 * s},
+        {y: 432 * s, size: 42 * s},
+        {y: 524 * s, size: 32 * s},
+        {y: 636 * s, size: 30 * s},
+        {y: 712 * s, size: 32 * s},
       ],
       disclaimerY: 974 * s,
       disclaimerSize: 24 * s,
     },
-    guide: {margin: 96 * s, bottom: 92 * s},
+    guide: {margin: 96 * s, bottom: 120 * s},
   };
 }
 

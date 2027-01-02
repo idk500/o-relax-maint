@@ -15,11 +15,12 @@ PRE=build/mix_pre.wav
 OUT=build/mix.wav
 trap 'rm -f "$PRE"' EXIT
 
-# Step 1: Condition voice, duck BGM only (smooth 15ms attack / 520ms release / 4.5:1), sum with SFX & voice
+# Step 1: Condition voice (HPF + subtle vocal warmth & silky de-ess EQ + gentle comp/limiter),
+#         duck BGM only (smooth 15ms attack / 520ms release / 4.5:1), sum with SFX & voice
 "$FFMPEG" -hide_banner -loglevel error -y \
   -i build/bgm.wav -i build/sfx.wav -i build/vo_bus.wav \
   -filter_complex "
-    [2:a]pan=stereo|c0=c0|c1=c0,highpass=f=85,acompressor=threshold=0.05:ratio=3.2:attack=10:release=140:knee=4:makeup=1.9,alimiter=limit=0.398:attack=5:release=60:level=false,asplit=2[vo_sc][vo_mix];
+    [2:a]pan=stereo|c0=c0|c1=c0,highpass=f=85,equalizer=f=220:t=q:w=0.9:g=1.2,equalizer=f=3400:t=q:w=1.2:g=-1.5,equalizer=f=6400:t=q:w=1.3:g=-2.8,highshelf=f=9000:t=q:w=0.7:g=-1.8,acompressor=threshold=0.05:ratio=3.0:attack=14:release=160:knee=4:makeup=1.9,alimiter=limit=0.398:attack=5:release=60:level=false,asplit=2[vo_sc][vo_mix];
     [0:a][vo_sc]sidechaincompress=threshold=0.025:ratio=4.5:attack=15:release=520:knee=4[bgm_ducked];
     [bgm_ducked][1:a][vo_mix]amix=inputs=3:duration=longest:normalize=0,apad=whole_dur=${T},atrim=0:${T}[pre]
   " \

@@ -97,13 +97,14 @@ SPARSE_MOTIF_ALT = [
     (2.0, 3, 0.62, -0.28),
 ]
 
-# Felt-piano chord cycle for scene cuts (warm midrange voicings, A3..D5)
+# Felt-piano chord cycle for scene cuts (warm midrange voicings, resolving to lush Cmaj9 into ending)
 FELT_CHORDS = [
-    [220.00, 261.63, 329.63, 392.00, 493.88],   # Am9
-    [261.63, 329.63, 392.00, 493.88, 587.33],   # Cmaj9
-    [174.61, 220.00, 261.63, 329.63, 440.00],   # Fmaj7
-    [196.00, 246.94, 293.66, 329.63, 440.00],   # G6
-    [220.00, 261.63, 329.63, 392.00, 523.25],   # Am7
+    [220.00, 261.63, 329.63, 392.00, 493.88],          # Am9   (-> original)
+    [261.63, 329.63, 392.00, 493.88, 587.33],          # Cmaj9 (-> clipA)
+    [174.61, 220.00, 261.63, 329.63, 440.00],          # Fmaj7 (-> changes)
+    [196.00, 246.94, 293.66, 329.63, 440.00],          # G6    (-> clipB)
+    [220.00, 261.63, 329.63, 392.00, 523.25],          # Am7   (-> clipC)
+    [130.81, 196.00, 261.63, 329.63, 493.88, 587.33],  # Cmaj9 (-> ending, warm resolving)
 ]
 
 # Warm celesta/marimba chime notes (pentatonic C major, warm mid-high register, never shrill)

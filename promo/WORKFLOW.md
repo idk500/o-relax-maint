@@ -68,19 +68,19 @@ FORCE_TTS=1 bash tools/build.sh --only=tts,timeline,audio
 ### 3.2 `speak` 与 `text` 分离 + 音色试听流程
 
 - `src/lines.json` 每条支持 `{ id, text, speak?, voice?, rate?, pitch? }`：
-  - `text` 永远作为屏幕字幕原样展示（例如 `end2.text = "感谢 oddo 曾经的付出。"`）。
-  - `speak` 仅用于指导 TTS 读音（例如 `end2.speak = "感谢 O-D-D-O 曾经的付出。"`，避免误读成「奥抖」）。
+  - `text` 永远作为屏幕字幕原样展示（例如 `end2.text = "向 oddo 敬礼。"`）。
+  - `speak` 仅用于指导 TTS 读音（例如 `end2.speak = "向欧多敬礼。"`，避免误读成「奥抖」）。
   - `wordExitMs()` / `sayAt()` 不区分大小写，优先匹配 `vo.words`（来自 `speak ?? text`），回退 `speak` → `text`。
   - 缓存键覆盖 `text + speak + voice + rate + pitch`，改动任意一项自动局部重合成。
-- **试听工作流**：换音色或读法前，先跑 `tools/tts.py --audition`，将候选方案与新版 BGM 混成 12–13 秒试听样带（统一 -15 LUFS）写入运行目录 `promo/audition/`，人工耳测确认后再执行 `FORCE_TTS=1` 全量生成 16 句。当前默认推荐方案：`zh-CN-YunxiNeural`、`rate="-6%"`、`pitch="-1Hz"`、`O-D-D-O`。
+- **试听工作流**：换音色或读法前，先跑 `tools/tts.py --audition`，将候选方案与新版 BGM 混成 12–18 秒试听样带（统一 -15 LUFS）写入运行目录 `promo/audition/`，人工耳测确认后再执行 `FORCE_TTS=1` 全量生成 16 句。当前默认锁定方案：`zh-CN-XiaoxiaoNeural`、`rate="-8%"`、`pitch="-3Hz"`、`欧多`（配合 `mix.sh` 柔润人声暖度与齿音收敛 EQ）。
 
 ### 3.3 治愈环境音频管线（`synth.py` + `mix.sh`）
 
 - **纯 NumPy DSP（无 scipy 依赖）**：镜像填充 FFT Butterworth 滤波 + 升余弦淡入淡出 + 修复左边界 `add()` 切片。
 - **BGM 织体**：温暖低通和声垫 + 稀疏毛毡钢琴动机 + 温润低频托底 + 立体声合成海浪/微风粉噪底（约 -38.5 dBFS，180–1100 Hz），彻底取代机械感 FM 弹拨。
 - **场景转场与点缀音效**：
-  - 5 处场景切换统一使用**毛毡钢琴和弦**（`felt_chord`，Am9/Cmaj9/Fmaj7/G6，逐谐波 `tau` 衰减，>99.7% 能量在 1 kHz 以下，禁用电子 whoosh）。
-  - 条目落点：柔和钢片琴/马林巴钟片（chime）；混音器加轨：轻盈水滴波普（pop）；片尾：呼吸涌入（swell）。
+  - 6 处场景切换（含进入片尾的温暖 `Cmaj9` 解决和弦）统一使用**毛毡钢琴和弦**（`felt_chord`，Am9/Cmaj9/Fmaj7/G6，逐谐波 `tau` 衰减，>99.7% 能量在 1 kHz 以下，禁用电子 whoosh 或嘈杂噪音）。
+  - 条目落点：柔和钢片琴/马林巴钟片（chime）；混音器加轨：轻盈水滴波普（pop）。
 - **混音与响度（`tools/mix.sh`）**：
   - 旁白总线按活跃语音帧（> -42 dBFS）归一化，进入 `85 Hz HPF + 轻度 acompressor + alimiter` 预处理，降低波峰因数。
   - **仅对 BGM 施加平滑 sidechain 闪避**（15 ms / 520 ms / 4.5:1），不压制 `sfx` 钟片与转场和弦。
@@ -88,10 +88,16 @@ FORCE_TTS=1 bash tools/build.sh --only=tts,timeline,audio
 
 ### 3.4 视觉与双画幅排版
 
+- **正片时长硬底线**：最终成片时长必须 **`>= 60.0 s`**（`>= 1800` 帧）。
 - `Promo`（1920×1080）与 `Promo9x16`（1080×1920）共享同一 `TIMELINE`：
   - `original`：3 张毛玻璃卡片 + 真机预览框（16:9 左右分栏，9:16 上下堆叠）。
   - `changes`：6 条改进采用 **2×3 毛玻璃 Bento 网格**（16:9）与 **1×6 毛玻璃卡片栈**（9:16），不再受旧版单列 5 条上限约束；每张卡片带独立 SVG 图标与分类标签，安全避开底部字幕胶囊。
   - `Clip.tsx` 支持按片段设置 `cropTop` / `cropBottom` / `zoom` / `caption`；`clipC` 网页段通过 `cropTop: 162, cropBottom: 64` 干净裁去模拟器 "WebView Browser Tester" 标题栏与底部导航条，同时保持网页文本左右零裁切。
+- **B 站安全区与互动组件规范（参考 `fairy-video-kit`，定义于 `src/layout.ts` `BILIBILI_SAFE_ZONES` 与 `src/Cover.tsx` `COVER_CONTENT_BOUNDS`）**：
+  - 互动组件（三连/关注/关联视频/投票）仅在 B 站创作中心后台配置，绝不烧录进画面像素。
+  - **16:9 章节右上角互动安全区**：固定 `{ x: 1360, y: 44, w: 500, h: 140 }`（不额外增加转场留白），全片 7 镜头 0 px 重叠；底部控制栏参考区 `y: 960..1080`。
+  - **9:16 底部 220 px 安全区**：`y: 1700..1920` 为平台 UI / 手势区，竖版双行字幕胶囊位于 `y < 1700`。
+  - **封面左下角 >= 15% 安全区**：`Cover16x9`（`x: 0..730, y: 842..1080`）与 `Cover4x3`（`x: 0..547, y: 842..1080`）彻底留空（无文字/胶囊/URL/免责），右下角同步避让时长角标；`Guides.tsx` 仅在审片静帧叠画安全线。
 
 ## 4. 常见迭代路径
 
@@ -126,17 +132,18 @@ bash tools/export-gate.sh ../public
 ## 6. 内容固定口径（红线，勿回退）
 
 - **品牌称谓**：社区向宣传片与投稿文案一律写 **oddo**，不写 OPPO；公开仓库 `README.md`、`docs/index.html` 与 Release Notes 的法律免责条款保留真实主体名 **OPPO**。
+- **客观措辞红线**：严格坚持事实表述——统一写「自 2023 年 12 月后再未更新」「非 ColorOS 手机不再闪退」「适配 Android 16 流体云与系统媒体卡片」，不使用臆测原厂停更态度或泛化描述系统崩溃范围的说法。
 - **改进清单（6 条固定口径，勿回添「场景内置」）**：
-  1. 新系统适配：Android 16 不再闪退
-  2. 非 ColorOS 手机也可以使用
+  1. 非 ColorOS 手机不再闪退
+  2. 适配 Android 16 流体云与媒体卡片
   3. 杜比内容与异世界场景可手动开启
-  4. 关于页直达项目主页与问题反馈
-  5. 摘下耳机，自动暂停播放
-  6. 适配流体云等新功能
+  4. 摘下耳机，自动暂停播放
+  5. 关于页直达项目主页与问题反馈
+  6. 60 帧轻量化 · 保留原版纯净体验
 - **离线口径**：改进清单不列「场景内置」，三比例封面保留「离线可用」卖点胶囊；公开版文档如实区分「在线安装包仅内置场景目录，独立离线内容包另行提供」。
-- **封面固定元素**：「社区维护版」下方保留「**致敬曾经的 colorOS**」、版本号 `2.2.37-maint · Android 8.0 及以上`、地址 `idk500.github.io/o-relax-maint`、底部 `oddo` 免责行。
-- **片尾 5 行**：主页地址、GitHub Issues / B 站 idk500 反馈渠道、`感谢 oddo 曾经的付出`、`还有什么改进的想法，也可以在评论区留言`、`非官方社区维护，与 oddo 无关联`。
-- **转场音效**：5 处场景切换一律毛毡钢琴和弦（`felt`），不用电子 whoosh。
+- **封面固定元素**：「社区维护版」下方保留「**致敬曾经的 colorOS**」、版本号 `idk500-270102 · Android 8.0 及以上`、3 枚卖点胶囊（`非 ColorOS 也能用`、`离线可用`、`多轨混音 · 定时关闭`）、地址 `idk500.github.io/o-relax-maint`、底部 `oddo` 免责行。
+- **片尾 5 行**：主页地址、GitHub Issues / B 站 idk500 反馈渠道、`向 oddo 敬礼`、`还有什么改进的想法，欢迎在评论区留言`、`非官方社区维护，与 oddo 无关联`。
+- **转场音效**：6 处场景切换（含片尾解决和弦 `Cmaj9`）一律毛毡钢琴和弦（`felt`），不用电子 whoosh。
 - **公开仓与发布纪律**：公开仓 `promo/` 仅同步干净源码与文档（`src/`、`tools/`、`package.json`、`tsconfig.json`、`WORKFLOW.md`、`README.md`），严禁同步 `public/` 媒体、`out/`、`build/`、`review/`、`node_modules/`、`__pycache__/`；提交前必过 `export-gate.sh` 5/5；不擅自推送远端，不修改 GitHub Release 草稿。
 
 ## 7. 踩坑备忘

@@ -57,7 +57,7 @@ export const Opening: React.FC<{duration: number}> = ({duration}) => {
         O Relax
       </div>
 
-      {/* Frosted subtitle pill: 社区维护版 · 2.2.37-maint */}
+      {/* Frosted subtitle pill: 社区维护版 · VERSION */}
       <div
         style={{
           position: 'absolute',

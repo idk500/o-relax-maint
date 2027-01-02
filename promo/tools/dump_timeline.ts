@@ -15,6 +15,7 @@ import {SHOTS, TIMELINE, type Timeline} from '../src/spec.ts';
 export const MIN_PIECE_RATE = 0.4;
 export const MAX_PIECE_RATE = 3.0;
 export const MAX_BULLET_DRIFT_FRAMES = 12;
+export const MIN_DURATION_SEC = 60.0;
 
 export function validateTimeline(tl: Timeline): string[] {
   const errors: string[] = [];
@@ -106,6 +107,9 @@ export function validateTimeline(tl: Timeline): string[] {
 
   if (cursor !== tl.totalFrames) {
     errors.push(`totalFrames mismatch: sum of shots=${cursor}, timeline.totalFrames=${tl.totalFrames}`);
+  }
+  if (tl.durationSec < MIN_DURATION_SEC) {
+    errors.push(`duration ${tl.durationSec.toFixed(2)}s is below required >=${MIN_DURATION_SEC.toFixed(1)}s floor`);
   }
 
   for (const cue of tl.sfx) {

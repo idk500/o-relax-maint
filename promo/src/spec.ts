@@ -1,4 +1,4 @@
-// Data-driven spec for the O Relax community-build promo (v140 / 2.2.37-maint).
+// Data-driven spec for the O Relax community-build promo (v140 / idk500-270102).
 //
 // Everything on screen is id-based and comes from this file + lines.json + the
 // generated word timings (src/generated/vo.json, produced by tools/tts.py).
@@ -20,7 +20,7 @@ export const BPM = 90;
 /** frames per beat: 30 * 60 / 90 = 20 */
 export const BEAT = (FPS * 60) / BPM;
 
-export const VERSION = '2.2.37-maint';
+export const VERSION = 'idk500-270102';
 export const VERSION_CODE = 140;
 
 // ---------------------------------------------------------------------------
@@ -82,16 +82,16 @@ export interface ItemMeta {
 export const ORIGINAL_ITEMS: ItemMeta[] = [
   {text: '自然声场景 · 音乐 · 彩色噪音', tag: '声音库', icon: 'waves'},
   {text: '多条音轨混音，定时关闭', tag: '混音器', icon: 'sliders'},
-  {text: '减压小游戏 · 呼吸训练 · 异世界 3D', tag: '放松工具', icon: 'sparkles'},
+  {text: '呼吸训练 · 减压小游戏 · 异世界 3D', tag: '放松工具', icon: 'sparkles'},
 ];
 
 export const CHANGE_ITEMS: ItemMeta[] = [
-  {text: '新系统适配：Android 16 不再闪退', tag: '系统兼容', icon: 'shield'},
-  {text: '非 ColorOS 手机也可以使用', tag: '跨设备', icon: 'devices'},
+  {text: '非 ColorOS 手机不再闪退', tag: '跨设备兼容', icon: 'devices'},
+  {text: '适配 Android 16 流体云与媒体卡片', tag: '新系统适配', icon: 'cloud'},
   {text: '杜比内容与异世界场景可手动开启', tag: '可选功能', icon: 'orbit'},
-  {text: '关于页直达项目主页与问题反馈', tag: '社区入口', icon: 'link'},
   {text: '摘下耳机，自动暂停播放', tag: '播放体验', icon: 'headphones'},
-  {text: '适配流体云等新功能', tag: '交互升级', icon: 'cloud'},
+  {text: '关于页直达项目主页与问题反馈', tag: '社区入口', icon: 'link'},
+  {text: '60 帧轻量化 · 保留原版纯净体验', tag: '纯净续航', icon: 'shield'},
 ];
 
 export const ORIGINAL: string[] = ORIGINAL_ITEMS.map((item) => item.text);
@@ -100,8 +100,8 @@ export const CHANGES: string[] = CHANGE_ITEMS.map((item) => item.text);
 export const ENDING = {
   address: '项目主页 idk500.github.io/o-relax-maint',
   feedback: '问题反馈 GitHub Issues · B 站搜索 idk500',
-  thanks: '感谢 oddo 曾经的付出',
-  invite: '还有什么改进的想法，也可以在评论区留言',
+  thanks: '向 oddo 敬礼',
+  invite: '还有什么改进的想法，欢迎在评论区留言',
   disclaimer: '非官方社区维护，与 oddo 无关联',
 } as const;
 
@@ -175,15 +175,13 @@ export const SHOTS: ShotDef[] = [
     gap: 0,
     tail: 0,
     minBeats: 9,
-    // clipA.mp4 (recorded for v140): paused listen page -> scene picker opens ->
-    // scrolled to the white-noise section -> white noise starts playing (controls
-    // visible, then hidden). Pieces cut the dead hold time between gestures.
+    // clipA.mp4 (v5 Chinese UI, 16.97s CFR 30fps): 聆听 / 夏日海边 -> 场景抽屉展开 ->
+    // 横向浏览自然场景 -> 选中「白噪音」切回聆听页并稳住播放。
     pieces: [
       {file: 'clipA.mp4', srcStart: 0.3, srcEnd: 1.1, caption: '聆听主页'},
-      {file: 'clipA.mp4', srcStart: 1.35, srcEnd: 3.5, caption: '场景列表'},
-      {file: 'clipA.mp4', srcStart: 3.75, srcEnd: 5.3, caption: '白噪音与彩色噪音'},
-      {file: 'clipA.mp4', srcStart: 13.1, srcEnd: 16.2, caption: '即点即播'},
-      {file: 'clipA.mp4', srcStart: 16.6, srcEnd: 18.4, caption: '沉浸聆听'},
+      {file: 'clipA.mp4', srcStart: 1.5, srcEnd: 3.1, caption: '场景列表'},
+      {file: 'clipA.mp4', srcStart: 4.0, srcEnd: 5.4, caption: '自然声与噪音'},
+      {file: 'clipA.mp4', srcStart: 6.2, srcEnd: 10.1, caption: '白噪音即点即播'},
     ],
   },
   {
@@ -226,14 +224,12 @@ export const SHOTS: ShotDef[] = [
     gap: 0,
     tail: 0,
     minBeats: 7,
-    // clipC.mp4 (recorded for v140): Settings -> About page -> the project page
-    // (idk500.github.io/o-relax-maint) opens in the browser. The WebView's blank
-    // launch window (source 4.07-5.23) is skipped between pieces 2 and 3.
-    // Piece 3 crops top 162px (540x1200 space) to hide the AOSP WebView Browser Tester bar.
+    // clipC.mp4 (v5 Chinese UI, 14.50s CFR 30fps): 设置 -> 关于 O Relax（第 4 行项目主页与问题反馈）
+    // -> 项目主页渲染。跳过 4.63–7.23s WebView 白屏；第 3 段 cropTop 162 / cropBottom 64 裁去顶栏与导航栏。
     pieces: [
-      {file: 'clipC.mp4', srcStart: 0.2, srcEnd: 1.1, caption: '设置页'},
-      {file: 'clipC.mp4', srcStart: 1.9, srcEnd: 3.95, caption: '关于 O Relax'},
-      {file: 'clipC.mp4', srcStart: 5.55, srcEnd: 9.8, cropTop: 162, cropBottom: 64, caption: '项目主页'},
+      {file: 'clipC.mp4', srcStart: 0.2, srcEnd: 1.3, caption: '设置页'},
+      {file: 'clipC.mp4', srcStart: 1.95, srcEnd: 4.45, caption: '关于 O Relax'},
+      {file: 'clipC.mp4', srcStart: 7.45, srcEnd: 10.6, cropTop: 162, cropBottom: 64, caption: '项目主页'},
     ],
   },
   {id: 'ending', kind: 'ending', vo: ['end1', 'end2', 'end3'], lead: 14, gap: 10, tail: 26, minBeats: 10, captions: false},
@@ -445,7 +441,7 @@ export function buildCues(vo: VoData = VO): CueDef[] {
     {sfx: 'felt', at: {kind: 'shot', shot: 'changes', offset: -2}, gainDb: -8},
     {sfx: 'felt', at: {kind: 'shot', shot: 'clipB'}, gainDb: -6},
     {sfx: 'felt', at: {kind: 'shot', shot: 'clipC'}, gainDb: -7},
-    {sfx: 'swell', at: {kind: 'shot', shot: 'ending', offset: -8}, gainDb: -9},
+    {sfx: 'felt', at: {kind: 'shot', shot: 'ending', offset: -6}, gainDb: -7},
     // every bullet lands with the first spoken word of its line
     ...['orig1', 'orig2', 'orig3', 'chg1', 'chg7', 'chg2', 'chg4', 'chg5', 'chg6'].map((id) => ({
       sfx: 'chime' as const,

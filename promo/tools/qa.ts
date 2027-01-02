@@ -8,8 +8,8 @@ import {execFileSync, spawnSync} from 'node:child_process';
 import {existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {makeTokens} from '../src/layout.ts';
-import {CHANGES, CUES, ENDING, ORIGINAL, TIMELINE} from '../src/spec.ts';
+import {BILIBILI_SAFE_ZONES, makeTokens, type SafeRect} from '../src/layout.ts';
+import {CHANGES, CUES, ENDING, ORIGINAL, TIMELINE, VERSION} from '../src/spec.ts';
 import {validateTimeline} from './dump_timeline.ts';
 
 interface CheckResult {
@@ -116,14 +116,18 @@ function runFfmpegStderr(args: string[]): string {
   }
 }
 
+function rectsOverlap(a: SafeRect, b: SafeRect): boolean {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
 // ---------------------------------------------------------------------------
-// 2. Layout collision math checks for 1920x1080 and 1080x1920
+// 2. Layout collision & Bilibili safe-zone math checks (1920x1080 & 1080x1920 + covers)
 for (const [label, w, h] of [
   ['16x9', 1920, 1080],
   ['9x16', 1080, 1920],
 ] as const) {
   const tk = makeTokens(w, h);
-  const {caption, guide, phone, ending, points} = tk;
+  const {caption, guide, phone, ending, points, safeZones} = tk;
 
   const issues: string[] = [];
   const isPortrait = tk.isPortrait;
@@ -134,20 +138,31 @@ for (const [label, w, h] of [
   if (captionTop < 0 || captionBottom > h) {
     issues.push(`caption band [${captionTop.toFixed(1)}, ${captionBottom.toFixed(1)}] exceeds canvas height ${h}`);
   }
+  if (isPortrait && captionBottom > safeZones.platformBottom.y) {
+    issues.push(
+      `9x16 caption bottom ${captionBottom.toFixed(1)} enters platformBottom safe zone (y >= ${safeZones.platformBottom.y})`,
+    );
+  }
   if (caption.maxWidth > w - guide.margin) {
     issues.push(`caption maxWidth ${caption.maxWidth.toFixed(1)} exceeds safe width ${(w - guide.margin).toFixed(1)}`);
   }
+
+  const interactiveTR = safeZones.interactiveTopRight;
 
   // Original cards + embedded phone preview
   {
     const c = points.original;
     const rows = Math.ceil(ORIGINAL.length / c.cols);
-    const cardsRight = c.x + c.cols * c.w + Math.max(0, c.cols - 1) * c.gapX;
-    const cardsBottom = c.y + rows * c.h + Math.max(0, rows - 1) * c.gapY;
+    const cardsW = c.cols * c.w + Math.max(0, c.cols - 1) * c.gapX;
+    const cardsH = rows * c.h + Math.max(0, rows - 1) * c.gapY;
+    const cardsRect: SafeRect = {x: c.x, y: c.y, w: cardsW, h: cardsH};
+    const cardsRight = c.x + cardsW;
+    const cardsBottom = c.y + cardsH;
     const pLeft = c.phoneCx - c.phoneFrameW / 2;
     const pRight = c.phoneCx + c.phoneFrameW / 2;
     const pTop = c.phoneCy - c.phoneFrameH / 2;
     const pBottom = c.phoneCy + c.phoneFrameH / 2;
+    const phoneRect: SafeRect = {x: pLeft, y: pTop, w: c.phoneFrameW, h: c.phoneFrameH};
 
     if (c.x < guide.margin * 0.5 || cardsRight > w - guide.margin * 0.5) {
       issues.push(`original cards horizontal [${c.x.toFixed(0)}, ${cardsRight.toFixed(0)}] violate safe margin`);
@@ -158,11 +173,14 @@ for (const [label, w, h] of [
     if (pTop < 8 || pLeft < 8 || pRight > w - 8 || pBottom > captionTop - 8) {
       issues.push(`original phone [${pLeft.toFixed(0)},${pTop.toFixed(0)}..${pRight.toFixed(0)},${pBottom.toFixed(0)}] out of safe bounds`);
     }
-    // Check 2D overlap between cards block and phone frame
-    const horizOverlap = c.x < pRight && cardsRight > pLeft;
-    const vertOverlap = c.y < pBottom && cardsBottom > pTop;
-    if (horizOverlap && vertOverlap) {
+    if (rectsOverlap(cardsRect, phoneRect)) {
       issues.push(`original cards box overlaps embedded phone preview`);
+    }
+    if (interactiveTR && rectsOverlap(cardsRect, interactiveTR)) {
+      issues.push(`original cards overlap Bilibili interactiveTopRight safe zone`);
+    }
+    if (interactiveTR && rectsOverlap(phoneRect, interactiveTR)) {
+      issues.push(`original phone overlaps Bilibili interactiveTopRight safe zone`);
     }
   }
 
@@ -170,13 +188,19 @@ for (const [label, w, h] of [
   {
     const c = points.changes;
     const rows = Math.ceil(CHANGES.length / c.cols);
-    const cardsRight = c.x + c.cols * c.w + Math.max(0, c.cols - 1) * c.gapX;
-    const cardsBottom = c.y + rows * c.h + Math.max(0, rows - 1) * c.gapY;
+    const cardsW = c.cols * c.w + Math.max(0, c.cols - 1) * c.gapX;
+    const cardsH = rows * c.h + Math.max(0, rows - 1) * c.gapY;
+    const cardsRect: SafeRect = {x: c.x, y: c.y, w: cardsW, h: cardsH};
+    const cardsRight = c.x + cardsW;
+    const cardsBottom = c.y + cardsH;
     if (c.x < guide.margin * 0.5 || cardsRight > w - guide.margin * 0.5) {
       issues.push(`changes cards horizontal [${c.x.toFixed(0)}, ${cardsRight.toFixed(0)}] violate safe margin`);
     }
     if (cardsBottom > captionTop - 8) {
       issues.push(`changes cards bottom ${cardsBottom.toFixed(1)} overlaps captionTop ${captionTop.toFixed(1)}`);
+    }
+    if (interactiveTR && rectsOverlap(cardsRect, interactiveTR)) {
+      issues.push(`changes cards overlap Bilibili interactiveTopRight safe zone`);
     }
   }
 
@@ -185,15 +209,20 @@ for (const [label, w, h] of [
   const phoneBottom = phone.cy + phone.frameH / 2;
   const phoneLeft = phone.cx - phone.frameW / 2;
   const phoneRight = phone.cx + phone.frameW / 2;
+  const clipPhoneRect: SafeRect = {x: phoneLeft, y: phoneTop, w: phone.frameW, h: phone.frameH};
   if (phoneTop < 8 || phoneLeft < 8 || phoneRight > w - 8) {
     issues.push(`phone frame [${phoneLeft.toFixed(1)}, ${phoneTop.toFixed(1)}..${phoneRight.toFixed(1)}] clipped`);
   }
   if (phoneBottom > captionTop - 4) {
     issues.push(`phone bottom ${phoneBottom.toFixed(1)} overlaps captionTop ${captionTop.toFixed(1)}`);
   }
+  if (interactiveTR && rectsOverlap(clipPhoneRect, interactiveTR)) {
+    issues.push(`clip phone overlaps Bilibili interactiveTopRight safe zone`);
+  }
 
   // Ending card & disclaimer clearance
   const endCardBottom = ending.card.y + ending.card.h;
+  const endCardRect: SafeRect = {x: ending.card.x, y: ending.card.y, w: ending.card.w, h: ending.card.h};
   const disclaimerTop = ending.disclaimerY - ending.disclaimerSize / 2;
   const disclaimerBottom = ending.disclaimerY + ending.disclaimerSize / 2;
   if (endCardBottom > disclaimerTop - 8) {
@@ -202,6 +231,9 @@ for (const [label, w, h] of [
   if (disclaimerBottom > h - 8) {
     issues.push(`ending disclaimer bottom ${disclaimerBottom.toFixed(1)} exceeds canvas height ${h}`);
   }
+  if (interactiveTR && rectsOverlap(endCardRect, interactiveTR)) {
+    issues.push(`ending card overlaps Bilibili interactiveTopRight safe zone`);
+  }
 
   record({
     name: `layout-collision-${label}`,
@@ -209,9 +241,54 @@ for (const [label, w, h] of [
     ok: issues.length === 0,
     detail:
       issues.length === 0
-        ? `${w}x${h} safe: captionTop=${captionTop.toFixed(0)}, phoneBottom=${phoneBottom.toFixed(0)}, endCardBottom=${endCardBottom.toFixed(0)}`
+        ? `${w}x${h} safe: captionTop=${captionTop.toFixed(0)}, phoneBottom=${phoneBottom.toFixed(0)}, endCardBottom=${endCardBottom.toFixed(0)}${interactiveTR ? ', interactiveTopRight=clear' : `, abovePlatformBottom=${safeZones.platformBottom.y}`}`
         : issues.join('; '),
     metrics: {w, h, captionTop, captionBottom, phoneBottom, endCardBottom, disclaimerTop, issues},
+  });
+}
+
+// 2b. Cover Bilibili safe-zone collision check (bottom-left >=15% UI + bottom-right duration)
+{
+  const coverSrc = readFileSync(path.join(root, 'src/Cover.tsx'), 'utf8');
+  const coverIssues: string[] = [];
+
+  const parseCoverRect = (ratio: '16x9' | '4x3', key: 'leftColumn' | 'phone'): SafeRect | null => {
+    const blockRe = new RegExp(`'${ratio}':\\s*\\{[\\s\\S]*?${key}:\\s*\\{\\s*x:\\s*(\\d+),\\s*y:\\s*(\\d+),\\s*w:\\s*(\\d+),\\s*h:\\s*(\\d+)\\s*\\}`);
+    const m = coverSrc.match(blockRe);
+    if (!m) return null;
+    return {x: Number(m[1]), y: Number(m[2]), w: Number(m[3]), h: Number(m[4])};
+  };
+
+  for (const [ratio, zones] of [
+    ['16x9', BILIBILI_SAFE_ZONES.cover16x9],
+    ['4x3', BILIBILI_SAFE_ZONES.cover4x3],
+  ] as const) {
+    const leftCol = parseCoverRect(ratio, 'leftColumn');
+    const phoneBox = parseCoverRect(ratio, 'phone');
+    if (!leftCol || !phoneBox) {
+      coverIssues.push(`Cover${ratio}: missing COVER_CONTENT_BOUNDS in src/Cover.tsx`);
+      continue;
+    }
+    if (rectsOverlap(leftCol, zones.bottomLeftUi)) {
+      coverIssues.push(`Cover${ratio}: leftColumn overlaps bottomLeftUi safe zone`);
+    }
+    if (rectsOverlap(phoneBox, zones.bottomLeftUi)) {
+      coverIssues.push(`Cover${ratio}: phone overlaps bottomLeftUi safe zone`);
+    }
+    if (rectsOverlap(phoneBox, zones.bottomRightDuration)) {
+      coverIssues.push(`Cover${ratio}: phone overlaps bottomRightDuration corner`);
+    }
+  }
+
+  record({
+    name: 'layout-cover-safe-zones',
+    category: 'layout',
+    ok: coverIssues.length === 0,
+    detail:
+      coverIssues.length === 0
+        ? 'Cover16x9 & Cover4x3 clear bottom-left >=15% UI safe zone (y>=842) and bottom-right duration corner'
+        : coverIssues.join('; '),
+    metrics: {issues: coverIssues},
   });
 }
 
@@ -220,7 +297,21 @@ for (const [label, w, h] of [
 {
   const copyErrors: string[] = [];
   const bannedBrand = new RegExp(`\\b${'op' + 'po'}\\b`, 'i');
-  const forbiddenTerms = ['青松古刹', '实验场景', '调参实验室'];
+  const forbiddenTerms = [
+    '青松古刹',
+    '实验场景',
+    '调参实验室',
+    '放弃更新',
+    '砍掉',
+    '新系统上已经打不开了',
+    'Android 16 不再闪退',
+    '感谢 oddo 曾经的付出',
+    'RelaxMe',
+  ];
+
+  if (VERSION !== 'idk500-270102') {
+    copyErrors.push(`VERSION is "${VERSION}", expected "idk500-270102"`);
+  }
 
   for (const rel of ['src/spec.ts', 'src/lines.json', 'src/Cover.tsx']) {
     const abs = path.join(root, rel);
@@ -240,12 +331,12 @@ for (const [label, w, h] of [
   }
 
   const requiredChanges = [
-    '新系统适配：Android 16 不再闪退',
-    '非 ColorOS 手机也可以使用',
+    '非 ColorOS 手机不再闪退',
+    '适配 Android 16 流体云与媒体卡片',
     '杜比内容与异世界场景可手动开启',
-    '关于页直达项目主页与问题反馈',
     '摘下耳机，自动暂停播放',
-    '适配流体云等新功能',
+    '关于页直达项目主页与问题反馈',
+    '60 帧轻量化 · 保留原版纯净体验',
   ];
   if (CHANGES.length !== 6) {
     copyErrors.push(`CHANGES length is ${CHANGES.length}, expected 6`);
@@ -262,8 +353,8 @@ for (const [label, w, h] of [
   const requiredEnding: [keyof typeof ENDING, string][] = [
     ['address', 'idk500.github.io/o-relax-maint'],
     ['feedback', 'GitHub Issues'],
-    ['thanks', '感谢 oddo 曾经的付出'],
-    ['invite', '评论区留言'],
+    ['thanks', '向 oddo 敬礼'],
+    ['invite', '欢迎在评论区留言'],
     ['disclaimer', '非官方社区维护，与 oddo 无关联'],
   ];
   for (const [k, needle] of requiredEnding) {
@@ -273,15 +364,19 @@ for (const [label, w, h] of [
   }
 
   const coverSrc = readFileSync(path.join(root, 'src/Cover.tsx'), 'utf8');
-  for (const mustHave of ['离线可用', '致敬曾经的 colorOS', 'oddo', 'idk500.github.io/o-relax-maint']) {
+  for (const mustHave of ['非 ColorOS 也能用', '离线可用', '致敬曾经的 colorOS', 'oddo', 'idk500.github.io/o-relax-maint']) {
     if (!coverSrc.includes(mustHave)) {
       copyErrors.push(`src/Cover.tsx missing "${mustHave}"`);
     }
   }
 
   const feltCount = CUES.filter((c) => c.sfx === 'felt').length;
-  if (feltCount < 5) {
-    copyErrors.push(`CUES expected >=5 felt transitions, found ${feltCount}`);
+  const swellCount = CUES.filter((c) => c.sfx === 'swell').length;
+  if (feltCount < 6) {
+    copyErrors.push(`CUES expected >=6 felt transitions (incl. ending Cmaj9), found ${feltCount}`);
+  }
+  if (swellCount > 0) {
+    copyErrors.push(`CUES must not contain noisy swell transition (found ${swellCount})`);
   }
 
   record({
@@ -290,7 +385,7 @@ for (const [label, w, h] of [
     ok: copyErrors.length === 0,
     detail:
       copyErrors.length === 0
-        ? `all redlines passed (oddo brand, 6 approved CHANGES, 5 ENDING lines, Cover redlines, ${feltCount} felt transitions)`
+        ? `all redlines passed (v=${VERSION}, oddo brand, 6 locked CHANGES, 5 ENDING lines, Cover redlines, ${feltCount} felt transitions)`
         : copyErrors.join('; '),
     metrics: {errors: copyErrors},
   });
