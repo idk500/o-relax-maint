@@ -18,14 +18,14 @@ import java.util.Locale;
  * that opens the project's landing page in the browser, and tags the version line as a
  * community build. Nothing of it is behind a long-press or a hidden switch.
  *
- * The landing page is the account-level user site (https://idk500.github.io/) so the
- * page's content — the repository name, the feedback channels, the download link — can
- * change without rebuilding the APK. Every app class is reached reflectively (the R8
+ * The landing page is the project site https://idk500.github.io/o-relax-maint/ (GitHub
+ * Pages from the project repository's docs/, round 7; it lived on the account-level site
+ * in 139). Every app class is reached reflectively (the R8
  * names are this build's surface); any failure leaves the About page exactly as it was.
  */
 public final class MaintProject {
     private static final String TAG = "OrelaxMaint";
-    public static final String URL_HOME = "https://idk500.github.io/";
+    public static final String URL_HOME = "https://idk500.github.io/o-relax-maint/";
     public static final String URL_ISSUES = "https://github.com/idk500/o-relax-maint/issues";
     public static final String URL_BILIBILI = "https://search.bilibili.com/all?keyword=idk500";
 
@@ -48,7 +48,7 @@ public final class MaintProject {
         return zh(c) ? "项目主页与问题反馈" : "Project page & feedback";
     }
 
-    /** "Version: 2.2.36-maint" -> "Version: 2.2.36-maint · 社区维护版". */
+    /** "Version: 2.2.37-maint" -> "Version: 2.2.37-maint · 社区维护版". */
     public static CharSequence versionLabel(CharSequence text) {
         try {
             String suffix = zh(MaintPrefs.app()) ? " · 社区维护版" : " · community build";

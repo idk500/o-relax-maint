@@ -11,8 +11,8 @@ This patch
   - lets MaintProject.onAboutClick(fragment, view, position) consume the click on our
     row before the stock dispatch runs (other positions fall through untouched), and
   - passes the version line through MaintProject.versionLabel (a "community build" suffix).
-The URL is baked into the APK, so it is the account-level user site
-https://idk500.github.io/ whose content can be changed without rebuilding."""
+The URL is baked into the APK: https://idk500.github.io/o-relax-maint/ (project site,
+GitHub Pages from docs/, since round 7 / v140; 139 pointed at the account-level site)."""
 import sys, pathlib
 
 root = pathlib.Path(sys.argv[1])

@@ -43,16 +43,18 @@ public final class MaintSettings {
     public static void show(final Activity activity) {
         try {
             final boolean zh = activity.getResources().getConfiguration().locale.getLanguage().startsWith("zh");
+            // 2027-01-02 (v140): the experimental code-rendered scene and the parameter lab
+            // were withdrawn from the public face. Their rows are gone from this dialog and
+            // the scene is off behind a compile-time flag in MaintScenes; the code stays in
+            // the tree, and `maint_inject_scenes` can still be written with adb by a
+            // developer (it then injects only the plain "Maint test scene").
             final String[] keys = {
                     MaintPrefs.KEY_DOLBY, MaintPrefs.KEY_SPACE,
-                    "maint_live_updates", "maint_cap_fps", "maint_duck_pause", "maint_debug_log",
-                    "maint_inject_scenes"};
-            final int labIndex = 7;
+                    "maint_live_updates", "maint_cap_fps", "maint_duck_pause", "maint_debug_log"};
             final boolean[] vals = {
                     MaintPrefs.showDolby(null), MaintPrefs.forceSpaceScenes(),
                     MaintPrefs.liveUpdates(), MaintPrefs.capFps(),
-                    MaintPrefs.duckPause(), MaintPrefs.debugLog(),
-                    MaintPrefs.scenesInject(), false};
+                    MaintPrefs.duckPause(), MaintPrefs.debugLog()};
             final String[] labels = zh
                     ? new String[]{
                     "显示杜比内容（绕过设备检测）",
@@ -60,28 +62,18 @@ public final class MaintSettings {
                     "定时器流体云胶囊（Android 16）",
                     "限制界面帧率 60fps",
                     "音频焦点 CAN_DUCK 时暂停",
-                    "调试日志",
-                    "注入测试场景 + 代码渲染场景（实验）",
-                    "场景调参实验室 ▸"}
+                    "调试日志"}
                     : new String[]{
                     "Show Dolby content (bypass device check)",
                     "Force show 3D space scenes",
                     "Timer Live Update capsule (Android 16)",
                     "Cap UI frame rate at 60fps",
                     "Pause on audio focus CAN_DUCK",
-                    "Debug logging",
-                    "Inject test + code-rendered scenes (experimental)",
-                    "Scene parameter lab ▸"};
+                    "Debug logging"};
             android.content.DialogInterface.OnMultiChoiceClickListener listener =
                     new android.content.DialogInterface.OnMultiChoiceClickListener() {
                         @Override
                         public void onClick(android.content.DialogInterface d, int which, boolean checked) {
-                            if (which == labIndex) {
-                                // not a switch: open the parameter lab, restore the box
-                                ((android.app.AlertDialog) d).getListView().setItemChecked(which, false);
-                                MaintSceneLab.show(activity);
-                                return;
-                            }
                             String key = keys[which];
                             MaintPrefs.set(key, checked);
                             // Round 3 (D1): the content filters run at catalog-sync time and

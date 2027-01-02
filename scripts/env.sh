@@ -15,10 +15,10 @@ MAINT_BUILD="$MAINT/build"
 DECODED="$MAINT_BUILD/decoded"
 UNSIGNED="$MAINT_BUILD/unsigned.apk"
 # Release identity of the build this tree produces (verify.sh asserts both).
-MAINT_VC=139
-MAINT_VN="2.2.36-maint"
+MAINT_VC=140
+MAINT_VN="2.2.37-maint"
 OUT_APK="$MAINT/out/O-Relax-maint-${MAINT_VC}.apk"
 # android.jar used as bootclasspath / d8 lib. Keep at the targetSdk level (35 is the
 # newest platform installed here; 36 would hide the need for the reflective API-36 calls).
 ANDROID_PLATFORM="${ANDROID_PLATFORM:-35}"
-RUN_DIR="$WS/orelax-maint-run5-2027-01-01"
+RUN_DIR="$WS/orelax-maint-run6-2027-01-02"

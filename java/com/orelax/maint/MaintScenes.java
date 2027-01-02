@@ -34,6 +34,14 @@ public final class MaintScenes {
     public static final String SCENE_ID = "maint_test_scene";
     /** bpm-noise-lab "zen-sky" — first code-rendered scene (backdrop by SceneRenderer). */
     public static final String ZEN_ID = "maint_zen_sky";
+    /**
+     * 2027-01-02 (v140): the code-rendered scene 青松古刹 and its parameter lab were
+     * withdrawn from the public face ("做得一般，暂时不上"). The code stays in the tree;
+     * with this compile-time flag off the scene is never injected, so the plain
+     * "Maint test scene" behind {@code maint_inject_scenes} is the only thing a developer
+     * with adb can still bring up.
+     */
+    public static final boolean WITH_DRAWN_SCENE = false;
     /** VIDEO resource localPath of the zen scene; ScenePlayer recognises the scheme. */
     public static final String ZEN_VIDEO_URI = "scene://zen-sky/video";
     private static final String TAG = "OrelaxMaint";
@@ -58,7 +66,7 @@ public final class MaintScenes {
             List scenes = new ArrayList();
             MediaWithResources test = buildTestScene(c);
             if (test != null) scenes.add(test);
-            MediaWithResources zen = buildZenScene(c);
+            MediaWithResources zen = WITH_DRAWN_SCENE ? buildZenScene(c) : null;
             if (zen != null) scenes.add(zen);
             if (scenes.isEmpty()) return categories;
             // Prefer the ambient row; fall back to the music row (server catalog order
