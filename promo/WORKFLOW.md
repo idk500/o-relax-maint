@@ -3,6 +3,7 @@
 > 本文是宣传片的完整生产与质检流程沉淀，供后续版本迭代直接复用。
 > 单一事实来源：`src/spec.ts`（时间轴/结构化文案/分段/音效锚点）+ `src/lines.json`（16 句旁白与发音覆盖）。
 > 屏幕上没有一帧是硬编码的——一切由旁白实测时长推到 90 BPM 拍格上，并自动派生 16:9 横版、9:16 竖版与三比例封面。
+> 完整项目级维护方法论与全部操作工作流见 [docs/workflows/README.md](../docs/workflows/README.md)（其中宣传片端到端流程见 [02-promo-production.md](../docs/workflows/02-promo-production.md)）。
 
 ## 1. 项目结构
 

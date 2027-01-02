@@ -65,7 +65,7 @@ OPPO（含一加）的放松助眠应用，最后一个官方版本更新于 202
 
 仓库里只有**我们自己写的部分**：`patches/`（对原版安装包的 smali 补丁）、`java/com/orelax/maint/`
 （注入的 Java 模块）、`stubs/`（编译期桩）、`scripts/`（构建脚本）、`assets-src/`（目录数据快照）、
-`docs/`（项目主页）、`docs/baselines/`（逐版记录）、`promo/`（宣传片 Remotion 工程源码）。**不包含** OPPO 的原始安装包、任何音频/视频/图片内容；
+`docs/`（项目主页）、`docs/baselines/`（逐版记录）、`docs/workflows/`（长期维护方法论与操作工作流）、`promo/`（宣传片 Remotion 工程源码）。**不包含** OPPO 的原始安装包、任何音频/视频/图片内容；
 完整构建需要自备原版 `com.oneplus.relax` 2.2.29 安装包。
 
 ## 免责声明
