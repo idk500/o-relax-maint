@@ -3,7 +3,7 @@
 非官方的 O Relax 维护版：OPPO 放弃更新之后，把这款应用继续修到能在新系统上正常用。
 **本项目与 OPPO 没有任何隶属关系**，O Relax 的名称、程序与全部内容版权归原作者及其许可方所有。
 
-- 项目主页：https://idk500.github.io/
+- 项目主页：https://idk500.github.io/o-relax-maint/
 - 问题反馈 / 功能建议：[Issues](https://github.com/idk500/o-relax-maint/issues)，
   或 B 站搜索 **idk500**
 - 下载：[Releases](https://github.com/idk500/o-relax-maint/releases)（发布页有安装包与 sha256）
@@ -20,7 +20,7 @@ OPPO（含一加）的放松助眠应用，最后一个官方版本更新于 202
 - **探索（explore）**：呼吸训练等
 - **异世界**：需要另外下载内容包的 3D 场景
 
-## 维护版做了什么（到 2.2.36-maint）
+## 维护版做了什么（到 2.2.37-maint）
 
 - **新系统适配**：Android 16 上不再闪退（非 OPLUS 系统的启动崩溃修复）、界面帧率上限 60 fps、
   定时器适配流体云（Live Updates）通知
@@ -30,7 +30,6 @@ OPPO（含一加）的放松助眠应用，最后一个官方版本更新于 202
   也能看到全部场景并播放（公开版安装包不含内容包，联网后按原版方式下载）
 - **媒体会话**：通知栏媒体控制、耳机拔出自动暂停、音频焦点处理
 - **维护弹窗**：关于页长按工具栏 1.2 秒打开，里面有各项开关、重新同步目录、复制诊断信息
-- **代码渲染的实验场景「青松古刹」**与场景调参实验室（默认关闭，在维护弹窗里打开）
 - **关于页**新增「项目主页与问题反馈」入口
 
 详细的逐版记录见 `docs/baselines/`。
@@ -47,8 +46,6 @@ OPPO（含一加）的放松助眠应用，最后一个官方版本更新于 202
 
 - 维护弹窗：**暂停播放 → 左上角 ☰ → 设置 → 关于 O Relax → 长按顶部工具栏 1.2 秒**
 - 各开关的含义见弹窗；改动杜比/异世界开关后需重新同步目录（弹窗里有确认提示）
-- 场景调参实验室：选一个预设或粘贴 JSON 后点应用，效果立刻生效；「复制当前参数」可以把
-  你调满意的参数贴到 Issues 里
 - 遇到问题时点「复制诊断信息」，把它一并贴进 Issue
 
 ## 已知限制
@@ -81,8 +78,8 @@ OPPO（含一加）的放松助眠应用，最后一个官方版本更新于 202
 An unofficial community build that keeps O Relax (OPPO/OnePlus, last official update
 December 2023) working on current Android: startup crash on non-OPLUS ROMs fixed, Android 16
 Live Update timer, MediaSession, catalog re-sync, built-in catalog for offline first runs, an
-optional content pack (not in the public APK), a code-rendered experimental scene with a
-parameter lab, and a visible project link on the About page. Feedback: GitHub Issues or
+optional content pack (not in the public APK), and a visible project link on the About page.
+Feedback: GitHub Issues or
 Bilibili "idk500". Not affiliated with OPPO; O Relax and its content belong to their authors.
 The repository contains only our own patches and code — building requires your own copy of
 the original 2.2.29 APK.
