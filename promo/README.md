@@ -1,66 +1,58 @@
-# O Relax 社区维护版 · 宣传片（Remotion，数据驱动）
+# O Relax 社区维护版 · 宣传片工程（Remotion v5，数据驱动双画幅）
 
-成片 `out/O-Relax-promo-140.mp4`：1920×1080、30 fps、1620 帧（54 秒）、AAC 192k。
-旁白（微软 edge-tts 晓晓）、BGM 与音效全部由代码合成，无任何第三方素材。
+本工程用 Remotion 生成 O Relax 社区维护版（v140 / `2.2.37-maint`）的横版与竖版宣传片及三比例封面：
 
-版本（`package.json` 固定）：remotion 4.0.553、@remotion/cli 4.0.553、react 19.3.1、react-dom 19.3.1。
-渲染用本机已有的 Chrome Headless Shell，不联网下载浏览器：
+- 横版成片：`out/O-Relax-promo-140.mp4`（1920×1080 · 30 fps · 64.00 s · 1920 帧 · H.264 + AAC 192k）
+- 竖版成片：`out/O-Relax-promo-140-9x16.mp4`（1080×1920 · 30 fps · 64.00 s · 1920 帧 · H.264 + AAC 192k）
+- 三比例封面：`out/cover-16x9.png`、`out/cover-4x3.png`、`out/cover-9x16.png`
 
-```
+旁白（Microsoft `edge-tts`）、治愈环境 BGM 与毛毡钢琴/钟片音效全部由代码合成，无第三方版权音频素材。
+
+运行环境（`package.json` 固定）：`"type": "module"`、`remotion 4.0.553`、`@remotion/cli 4.0.553`、`react 19.3.1`、`react-dom 19.3.1`。渲染默认复用本机 Playwright Chrome Headless Shell（可通过 `BROWSER_EXECUTABLE` 覆盖，不联网下载浏览器）：
+
+```text
 $HOME/Library/Caches/ms-playwright/chromium_headless_shell-1260/chrome-headless-shell-mac-arm64/chrome-headless-shell
 ```
 
-## 结构
+## 目录与数据流
 
-- **`src/spec.ts` 是唯一的时间轴事实来源**：镜头表（title / points / clip / ending）、
-  每个镜头的旁白行、lead/gap/tail、clip 的分段（srcStart/srcEnd）、音效 cue。
-  镜头长度 = max(minBeats, 旁白实测时长向上取整到 90 BPM 拍格)（1 拍 = 20 帧）。
-- `src/lines.json`：旁白文本。`src/generated/vo.json`：tools/tts.py 逐句生成音频后
-  写出的逐字时间戳（WordBoundary）。
-- `src/Promo.tsx` + `src/components/`：渲染层，全部从 timeline 读数据，不写死帧号。
-  字幕、要点条目、音效都锚定在 `sayAt(lineId, word)`（说出口的那一帧），锚点拼错会抛错。
-- `src/Cover.tsx`：三比例封面（16:9 / 4:3 / 9:16），同一份数据。
-- 素材录屏在 `public/clipA.mp4`（选场景）、`clipB2.mp4`（混音面板）、`clipC.mp4`
-  （关于页 → 打开项目主页），均为 540×1200 模拟器实录、转 30 fps CFR。
+- **`src/spec.ts`（单一时间轴事实来源）**：定义 7 个镜头（`title` / `original` / `clipA` / `changes` / `clipB` / `clipC` / `ending`）、结构化要点（`ORIGINAL_ITEMS` 3 条、`CHANGE_ITEMS` 6 条）、片尾 5 行（`ENDING`）、视频分段（含 `cropTop`/`cropBottom`/`zoom`/`caption`）与 19 处音效 cue。镜头时长由旁白实测时长向上取整到 90 BPM 拍格（1 拍 = 20 帧）；卡片进场帧相对 `shot.start` 自动对齐旁白首词，字幕自动防重叠。
+- **`src/lines.json` + `src/generated/vo.json`**：16 句旁白文本。支持 `text`（屏幕字幕）与 `speak`（TTS 发音覆盖，如 `end2` 屏幕显示 `oddo`、朗读按 `O-D-D-O`），可选 `voice`/`rate`/`pitch`；`tools/tts.py` 自动写入逐字 WordBoundary 时间戳。
+- **`src/theme.ts` + `src/layout.ts` + `src/components/`**：深青柔光极光背景 + 呼吸进度条 + 毛玻璃 Bento 卡片 + 手机视口裁剪；`makeTokens(w, h)` 同时驱动 16:9（`Promo`）与 9:16（`Promo9x16`），无需维护两套逻辑。
+- **`src/Cover.tsx`**：`Cover16x9` / `Cover4x3` / `Cover9x16` 共用一套封面文案与视觉体系。
+- **`public/`（本机素材，不进公开仓）**：`clipA.mp4`、`clipB2.mp4`、`clipC.mp4`（540×1200、30 fps CFR 模拟器录屏）以及 `shot-listen.png`、`cover-mixer.png`（540×1200 静帧）。
 
-## 全链路重建
+## 快速命令
 
-需要：Node、一个含 edge-tts / numpy / imageio-ffmpeg 的 venv（`export PROMO_PY=...`）。
+依赖：Node.js 22+ 与含 `edge-tts`、`numpy`、`imageio-ffmpeg` 的 Python 虚拟环境（`PROMO_PY`，默认自动探测项目 venv）。
 
-```sh
-bash tools/build.sh               # tsc -> TTS -> timeline -> 合成 -> 混音 -> 渲染 -> mux -> 封面
-FORCE_TTS=1 bash tools/build.sh   # 改了 src/lines.json 后强制重生成旁白
+```bash
+# 全流程前台构建（tsc -> tts -> timeline -> audio -> render16x9 -> render9x16 -> covers -> stills -> qa）
+bash tools/build.sh
+
+# 分阶段运行（支持逗号组合）
+bash tools/build.sh --only=tsc,timeline
+bash tools/build.sh --only=audio,qa
+bash tools/build.sh --only=render16x9,render9x16,covers,stills,qa
+
+# 试听音色/读音对比包（输出 3 套 12–13s 混音样本到运行目录 audition/）
+"$PROMO_PY" tools/tts.py --audition
+
+# 确认音色后强制重生成全部 16 句旁白并重混重检
+FORCE_TTS=1 bash tools/build.sh --only=tts,timeline,audio,qa
+
+# 自动化质检与公开仓 5 项导出闸门
+node tools/qa.ts --mode=static   # 时间轴 + 双画幅布局碰撞 + 文案红线
+node tools/qa.ts --mode=audio    # 静态 + mix.wav LUFS/TP/零削波/死寂段
+node tools/qa.ts --mode=full     # 全部 + 16:9/9:16 成片编码与 3 封面校验
+bash tools/export-gate.sh ../public
 ```
 
-分步：`tools/tts.py`（旁白）、`node tools/dump_timeline.ts`（时间轴校验输出）、
-`tools/synth.py`（BGM/音效/旁白总线）、`tools/mix.sh`（sidechain 闪避 + loudnorm）、
-`tools/stills.ts`（半分辨率审片静帧）、`tools/mux.sh`（视频 + 音轨合成）、
-`tools/build.sh`（串起全部）。
+完整方法论、口径红线、录屏要点与踩坑记录见 [WORKFLOW.md](WORKFLOW.md)。
 
-## 修改要点
+## 录屏与素材说明
 
-- 改文案 → `src/lines.json`（`FORCE_TTS=1` 重建）；改节奏/镜头 → `src/spec.ts`；
-  改画面样式 → `src/theme.ts` / `src/layout.ts` / `src/components/`。
-- 成片时长由旁白实测时长推导，改文本会自动改镜头长度并对齐到拍格。
-- clip 的分段 `srcStart/srcEnd` 按素材文件内时间写（30 fps CFR 后的时间），
-  转场帧用逐帧抽帧 + 像素扫描定位（`tools/stills.ts` 之外另用一次性脚本）。
-- 素材录屏不进仓库（`public/*.mp4` 在 `.gitignore` 里），重建时先把三段录屏放回
-  `public/`；v139 及更早的素材与成片归档在运行目录（run5/run6 的 `promo/clips/`）。
-
-## 录素材（沿用 v139 的经验）
-
-- 模拟器：`emulator -avd ncm_test -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu host`
-  （软件渲染下录屏只有 3–5 fps）。
-- `screenrecord --size 540x1200 --bit-rate 6M` 只缩放录屏，点按坐标仍按 1080×2400 写。
-- 录屏 `--time-limit` 到点前文件不收尾（无 moov），**等 5 秒以上再 pull**。
-- 播放控件几秒自动隐藏：先点屏幕上半部唤醒，再点目标（听页点 (540,300) 唤醒）。
-- 静态画面不产生新帧；想让画面多停留就滑动一下。
-- v140 的听页实测坐标：☰ (985,296)、About O Relax 入口在设置页 (295,1573)、
-  暂停键 (540,1598)、场景按钮 (540,2268)、混音按钮 (540,1935)。
-
-## 发布前
-
-- B 站投稿用 idk500 账号；成片与封面见 `out/`，标题/简介/标签见运行目录的
-  `promo/publish.md`。
-- 成片里的手机画面来自模拟器（AOSP、英文系统、WebView 测试浏览器），浏览器标题栏会显示
-  "WebView Browser Tester"；想换成真机录屏，重录三段素材并同步调整 `spec.ts` 的分段。
+- 本仓库的 `.gitignore` 屏蔽了 `public/*.mp4`、`public/*.png`、`node_modules/`、`build/`、`out/`、`review/`；重建前需把录屏与截图放回 `public/`（历史归档位于运行目录 `promo/clips/`）。
+- 模拟器录屏建议开启 `-gpu host`，录制 `screenrecord --size 540x1200 --bit-rate 6M` 结束后等待 5 秒以上再 `adb pull`，并转 `30 fps CFR`。
+- `clipC` 在模拟器中打开项目主页时会带出系统 "WebView Browser Tester" 顶部栏，`src/spec.ts` 已为网页段配置 `cropTop: 162, cropBottom: 64` 进行视口级裁除；若换真机录屏，同步调整分段与裁剪参数即可。
+- 长时间渲染请在前台直接执行，避免后台脱壳进程被 SIGTERM 中断。

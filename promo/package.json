@@ -1,15 +1,20 @@
 {
   "name": "orelax-promo",
   "private": true,
-  "version": "2.0.0",
-  "description": "O Relax community build - 54 s promo (Remotion, data-driven; narration + code-synthesised score)",
+  "type": "module",
+  "version": "2.1.0",
+  "description": "O Relax community build - dual-aspect promo (Remotion, data-driven; narration + healing ambient score)",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "timeline": "node tools/dump_timeline.ts",
-    "audio": "bash tools/mix.sh",
+    "audio": "bash tools/build.sh --only=audio",
     "stills": "node tools/stills.ts",
-    "render": "remotion render src/index.tsx Promo out/O-Relax-promo-140-silent.mp4",
-    "covers": "remotion still src/index.tsx Cover16x9 out/cover-16x9.png && remotion still src/index.tsx Cover4x3 out/cover-4x3.png && remotion still src/index.tsx Cover9x16 out/cover-9x16.png",
+    "qa": "node tools/qa.ts",
+    "qa:static": "node tools/qa.ts --mode=static",
+    "export-gate": "bash tools/export-gate.sh",
+    "render": "bash tools/build.sh --only=render16x9",
+    "render:9x16": "bash tools/build.sh --only=render9x16",
+    "covers": "bash tools/build.sh --only=covers",
     "build": "bash tools/build.sh"
   },
   "dependencies": {

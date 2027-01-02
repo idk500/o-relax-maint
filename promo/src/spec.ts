@@ -28,9 +28,13 @@ export const VERSION_CODE = 140;
 
 export interface LineDef {
   id: string;
+  /** On-screen caption text (never mutated for TTS pronunciation hints). */
   text: string;
+  /** Optional spoken text sent to TTS (e.g. to guide pronunciation while keeping caption `text`). */
+  speak?: string;
   voice?: string;
   rate?: string;
+  pitch?: string;
 }
 
 export interface VoWord {
@@ -42,30 +46,56 @@ export interface VoWord {
 
 export interface VoEntry {
   text: string;
+  speak?: string;
   voice?: string;
   rate?: string;
+  pitch?: string;
   durMs: number;
   words: VoWord[];
 }
 
 export type VoData = Record<string, VoEntry>;
 
-export const LINE_DEFS: LineDef[] = linesJson;
+export const LINE_DEFS: LineDef[] = linesJson as LineDef[];
 export const VO: VoData = voJson as unknown as VoData;
 
 // ---------------------------------------------------------------------------
-// copy that is not spoken
+// copy that is not spoken (structured metadata + legacy string arrays)
 
-export const ORIGINAL = ['自然声场景 · 音乐 · 彩色噪音', '多条音轨混音，定时关闭', '减压小游戏 · 呼吸训练 · 异世界 3D'];
+export type ItemIcon =
+  | 'waves'
+  | 'sliders'
+  | 'sparkles'
+  | 'shield'
+  | 'devices'
+  | 'orbit'
+  | 'link'
+  | 'headphones'
+  | 'cloud';
 
-export const CHANGES = [
-  '新系统适配：Android 16 不再闪退',
-  '非 ColorOS 手机也可以使用',
-  '杜比内容与异世界场景可手动开启',
-  '关于页直达项目主页与问题反馈',
-  '摘下耳机，自动暂停播放',
-  '适配流体云等新功能',
+export interface ItemMeta {
+  text: string;
+  tag: string;
+  icon: ItemIcon;
+}
+
+export const ORIGINAL_ITEMS: ItemMeta[] = [
+  {text: '自然声场景 · 音乐 · 彩色噪音', tag: '声音库', icon: 'waves'},
+  {text: '多条音轨混音，定时关闭', tag: '混音器', icon: 'sliders'},
+  {text: '减压小游戏 · 呼吸训练 · 异世界 3D', tag: '放松工具', icon: 'sparkles'},
 ];
+
+export const CHANGE_ITEMS: ItemMeta[] = [
+  {text: '新系统适配：Android 16 不再闪退', tag: '系统兼容', icon: 'shield'},
+  {text: '非 ColorOS 手机也可以使用', tag: '跨设备', icon: 'devices'},
+  {text: '杜比内容与异世界场景可手动开启', tag: '可选功能', icon: 'orbit'},
+  {text: '关于页直达项目主页与问题反馈', tag: '社区入口', icon: 'link'},
+  {text: '摘下耳机，自动暂停播放', tag: '播放体验', icon: 'headphones'},
+  {text: '适配流体云等新功能', tag: '交互升级', icon: 'cloud'},
+];
+
+export const ORIGINAL: string[] = ORIGINAL_ITEMS.map((item) => item.text);
+export const CHANGES: string[] = CHANGE_ITEMS.map((item) => item.text);
 
 export const ENDING = {
   address: '项目主页 idk500.github.io/o-relax-maint',
@@ -87,6 +117,14 @@ export interface PieceDef {
   srcEnd: number;
   /** share of the shot; defaults to srcEnd - srcStart (so rate ~= 1 by default) */
   weight?: number;
+  /** optional top crop in source pixels (540x1200 space); defaults to layout phone.cropTop (40px) */
+  cropTop?: number;
+  /** optional bottom crop in source pixels (540x1200 space); defaults to 60px */
+  cropBottom?: number;
+  /** optional subtle zoom multiplier (>1 zooms in) */
+  zoom?: number;
+  /** optional per-piece floating context label */
+  caption?: string;
 }
 
 export interface ShotDef {
@@ -104,7 +142,10 @@ export interface ShotDef {
   minBeats: number;
   /** points shots */
   label?: string;
+  /** optional floating context pill label (e.g. for clip shots) */
+  badge?: string;
   items?: string[];
+  itemMetas?: ItemMeta[];
   /** clip shots: the cuts, in order */
   pieces?: PieceDef[];
   /** captions are on for points + clip shots unless set to false */
@@ -118,6 +159,7 @@ export const SHOTS: ShotDef[] = [
     kind: 'points',
     label: '原版 O Relax',
     items: ORIGINAL,
+    itemMetas: ORIGINAL_ITEMS,
     vo: ['orig1', 'orig2', 'orig3'],
     lead: 12,
     gap: 8,
@@ -127,6 +169,7 @@ export const SHOTS: ShotDef[] = [
   {
     id: 'clipA',
     kind: 'clip',
+    badge: '场景与白噪音',
     vo: ['clipA'],
     lead: 8,
     gap: 0,
@@ -136,11 +179,11 @@ export const SHOTS: ShotDef[] = [
     // scrolled to the white-noise section -> white noise starts playing (controls
     // visible, then hidden). Pieces cut the dead hold time between gestures.
     pieces: [
-      {file: 'clipA.mp4', srcStart: 0.3, srcEnd: 1.1}, // paused "listen summer seashore"
-      {file: 'clipA.mp4', srcStart: 1.35, srcEnd: 3.5}, // scene picker slides up, holds
-      {file: 'clipA.mp4', srcStart: 3.75, srcEnd: 5.3}, // scroll down to white-noise rows
-      {file: 'clipA.mp4', srcStart: 13.1, srcEnd: 16.2}, // card tap -> playing page, controls on
-      {file: 'clipA.mp4', srcStart: 16.6, srcEnd: 18.4}, // controls hidden, calm hold
+      {file: 'clipA.mp4', srcStart: 0.3, srcEnd: 1.1, caption: '聆听主页'},
+      {file: 'clipA.mp4', srcStart: 1.35, srcEnd: 3.5, caption: '场景列表'},
+      {file: 'clipA.mp4', srcStart: 3.75, srcEnd: 5.3, caption: '白噪音与彩色噪音'},
+      {file: 'clipA.mp4', srcStart: 13.1, srcEnd: 16.2, caption: '即点即播'},
+      {file: 'clipA.mp4', srcStart: 16.6, srcEnd: 18.4, caption: '沉浸聆听'},
     ],
   },
   {
@@ -148,6 +191,7 @@ export const SHOTS: ShotDef[] = [
     kind: 'points',
     label: '维护版改进',
     items: CHANGES,
+    itemMetas: CHANGE_ITEMS,
     vo: ['chg1', 'chg7', 'chg2', 'chg4', 'chg5', 'chg6'],
     lead: 10,
     gap: 6,
@@ -157,24 +201,26 @@ export const SHOTS: ShotDef[] = [
   {
     id: 'clipB',
     kind: 'clip',
+    badge: '多轨混音 · 定时关闭',
     vo: ['clipB'],
     lead: 8,
     gap: 0,
     tail: 0,
     minBeats: 9,
-    // clipB2.mp4 (recorded for v140): Sound mix panel, three tracks land, back to the
-    // playing page with the 30 min chip. Pieces cut the dead hold time between taps.
+    // clipB2.mp4 (v5 Chinese UI, 14.37s CFR 30fps): 自由组合 panel, three tracks land
+    // (大海 @ 2.53s, 一群蝉鸣 @ 5.10s, 炉火 @ 7.63s), back to playing page with 30分钟 chip.
     pieces: [
-      {file: 'clipB2.mp4', srcStart: 2.2, srcEnd: 2.75}, // clean panel (base sound only)
-      {file: 'clipB2.mp4', srcStart: 4.5, srcEnd: 5.38}, // Ocean lands
-      {file: 'clipB2.mp4', srcStart: 7.55, srcEnd: 8.5}, // Cicadas lands
-      {file: 'clipB2.mp4', srcStart: 10.55, srcEnd: 14.35}, // Fireplace lands, four columns hold
-      {file: 'clipB2.mp4', srcStart: 15.05, srcEnd: 16.85}, // playing page: 30 min timer chip
+      {file: 'clipB2.mp4', srcStart: 0.4, srcEnd: 1.0, caption: '混音面板'},
+      {file: 'clipB2.mp4', srcStart: 2.2, srcEnd: 3.1, caption: '叠加海浪'},
+      {file: 'clipB2.mp4', srcStart: 4.75, srcEnd: 5.7, caption: '叠加蝉鸣'},
+      {file: 'clipB2.mp4', srcStart: 7.3, srcEnd: 10.8, caption: '叠加篝火'},
+      {file: 'clipB2.mp4', srcStart: 11.75, srcEnd: 13.75, caption: '定时关闭'},
     ],
   },
   {
     id: 'clipC',
     kind: 'clip',
+    badge: '关于页直达项目主页',
     vo: ['clipC'],
     lead: 8,
     gap: 0,
@@ -183,10 +229,11 @@ export const SHOTS: ShotDef[] = [
     // clipC.mp4 (recorded for v140): Settings -> About page -> the project page
     // (idk500.github.io/o-relax-maint) opens in the browser. The WebView's blank
     // launch window (source 4.07-5.23) is skipped between pieces 2 and 3.
+    // Piece 3 crops top 162px (540x1200 space) to hide the AOSP WebView Browser Tester bar.
     pieces: [
-      {file: 'clipC.mp4', srcStart: 0.2, srcEnd: 1.1}, // Settings rows
-      {file: 'clipC.mp4', srcStart: 1.9, srcEnd: 3.95}, // About page with the four rows
-      {file: 'clipC.mp4', srcStart: 5.55, srcEnd: 9.8}, // project page rendered
+      {file: 'clipC.mp4', srcStart: 0.2, srcEnd: 1.1, caption: '设置页'},
+      {file: 'clipC.mp4', srcStart: 1.9, srcEnd: 3.95, caption: '关于 O Relax'},
+      {file: 'clipC.mp4', srcStart: 5.55, srcEnd: 9.8, cropTop: 162, cropBottom: 64, caption: '项目主页'},
     ],
   },
   {id: 'ending', kind: 'ending', vo: ['end1', 'end2', 'end3'], lead: 14, gap: 10, tail: 26, minBeats: 10, captions: false},
@@ -197,7 +244,10 @@ export const SHOTS: ShotDef[] = [
 
 export interface TimedLine {
   id: string;
+  /** On-screen caption text */
   text: string;
+  /** Spoken text if different from `text` */
+  speak?: string;
   /** absolute frame where the line's audio starts */
   start: number;
   frames: number;
@@ -207,8 +257,14 @@ export interface TimedLine {
 
 export interface TimedItem {
   text: string;
+  tag?: string;
+  icon?: ItemIcon;
   /** frame relative to the shot start where the bullet starts to drop in */
   frame: number;
+  /** linked narration line id & span (relative to shot start) for active-card highlighting */
+  lineId: string;
+  lineStart: number;
+  lineEnd: number;
 }
 
 export interface TimedPiece {
@@ -219,12 +275,17 @@ export interface TimedPiece {
   start: number;
   frames: number;
   rate: number;
+  cropTop?: number;
+  cropBottom?: number;
+  zoom?: number;
+  caption?: string;
 }
 
 export interface TimedShot {
   id: string;
   kind: ShotKind;
   label?: string;
+  badge?: string;
   start: number;
   dur: number;
   lines: TimedLine[];
@@ -295,6 +356,10 @@ function clipPieces(def: ShotDef, dur: number): TimedPiece[] {
       start: at,
       frames: f,
       rate: srcFrames / f,
+      ...(p.cropTop !== undefined ? {cropTop: p.cropTop} : {}),
+      ...(p.cropBottom !== undefined ? {cropBottom: p.cropBottom} : {}),
+      ...(p.zoom !== undefined ? {zoom: p.zoom} : {}),
+      ...(p.caption !== undefined ? {caption: p.caption} : {}),
     };
     at += f;
     return piece;
@@ -302,31 +367,57 @@ function clipPieces(def: ShotDef, dur: number): TimedPiece[] {
 }
 
 const PUNCT = /[\s，。、；：,.;:!?！？·\-—()（）"'“”‘’]/g;
-const norm = (s: string): string => s.replace(PUNCT, '');
+const norm = (s: string): string => s.replace(PUNCT, '').toLowerCase();
 
-/** Exit time (ms) of `word` inside the line's audio; throws when the word is absent. */
-export function wordExitMs(text: string, words: VoWord[], word: string): number {
+/** Exit time (ms) of `word` inside the line's audio; throws when the word is absent.
+ *  Matches against timed `words` (which come from `speak ?? text`), falling back to `speak` then `text`. */
+export function wordExitMs(text: string, words: VoWord[], word: string, speak?: string): number {
   const nWord = norm(word);
   if (!nWord) throw new Error(`sayAt: empty anchor word for line "${text}"`);
-  const nText = norm(text);
-  const idx = nText.indexOf(nWord);
-  if (idx < 0) throw new Error(`sayAt: word "${word}" is not part of the line "${text}"`);
-  const lastChar = idx + [...nWord].length - 1;
-  let cum = 0;
-  for (const w of words) {
-    const len = [...norm(w.text)].length;
-    if (len === 0) continue;
-    if (lastChar < cum + len) return w.t1;
-    cum += len;
+
+  // 1. Prefer exact match in the actual timed word stream (reflects `speak ?? text`)
+  const joined = words.map((w) => norm(w.text)).join('');
+  const joinedIdx = joined.indexOf(nWord);
+  if (joinedIdx >= 0) {
+    const lastChar = joinedIdx + [...nWord].length - 1;
+    let cum = 0;
+    for (const w of words) {
+      const len = [...norm(w.text)].length;
+      if (len === 0) continue;
+      if (lastChar < cum + len) return w.t1;
+      cum += len;
+    }
   }
-  throw new Error(`sayAt: word "${word}" falls past the last timing of "${text}"`);
+
+  // 2. Fallback: match against `speak` (if set) then display `text`
+  const candidates = speak && speak !== text ? [speak, text] : [text];
+  for (const src of candidates) {
+    const nSrc = norm(src);
+    const idx = nSrc.indexOf(nWord);
+    if (idx < 0) continue;
+    const lastChar = idx + [...nWord].length - 1;
+    let cum = 0;
+    for (const w of words) {
+      const len = [...norm(w.text)].length;
+      if (len === 0) continue;
+      if (lastChar < cum + len) return w.t1;
+      cum += len;
+    }
+    // Proportional fallback if `speak` substituted phonetic characters of different length
+    if (words.length > 0 && [...nSrc].length > 0) {
+      const frac = Math.min(1, (lastChar + 1) / [...nSrc].length);
+      const wIdx = Math.min(words.length - 1, Math.floor(frac * words.length));
+      return words[wIdx].t1;
+    }
+  }
+  throw new Error(`sayAt: word "${word}" is not part of the line "${speak ?? text}"`);
 }
 
 /** Frame (in the final film) where the spoken `word` of `lineId` exits. */
 export function sayAt(tl: Timeline, lineId: string, word: string): number {
   const line = tl.lines.find((l) => l.id === lineId);
   if (!line) throw new Error(`sayAt: unknown line "${lineId}"`);
-  const ms = wordExitMs(line.text, line.words, word);
+  const ms = wordExitMs(line.text, line.words, word, line.speak);
   return line.start + Math.round((ms / 1000) * tl.fps);
 }
 
@@ -344,28 +435,32 @@ export interface CueDef {
   gainDb?: number;
 }
 
-const firstWord = (lineId: string): string => VO[lineId]?.words[0]?.text ?? '';
+const firstWord = (lineId: string, vo: VoData = VO): string => vo[lineId]?.words[0]?.text ?? '';
 
-export const CUES: CueDef[] = [
-  // scene changes: felt-piano chords instead of the old electronic whoosh
-  {sfx: 'felt', at: {kind: 'shot', shot: 'original', offset: -2}, gainDb: -8},
-  {sfx: 'felt', at: {kind: 'shot', shot: 'clipA'}, gainDb: -6},
-  {sfx: 'felt', at: {kind: 'shot', shot: 'changes', offset: -2}, gainDb: -8},
-  {sfx: 'felt', at: {kind: 'shot', shot: 'clipB'}, gainDb: -6},
-  {sfx: 'felt', at: {kind: 'shot', shot: 'clipC'}, gainDb: -7},
-  {sfx: 'swell', at: {kind: 'shot', shot: 'ending', offset: -8}, gainDb: -9},
-  // every bullet lands with the first spoken word of its line
-  ...['orig1', 'orig2', 'orig3', 'chg1', 'chg7', 'chg2', 'chg4', 'chg5', 'chg6'].map((id) => ({
-    sfx: 'chime' as const,
-    at: {kind: 'say' as const, line: id, word: firstWord(id)},
-    gainDb: -13,
-  })),
-  // clipB: the three tracks land (source seconds in clipB2.mp4), and the 定时 cue
-  {sfx: 'pop', at: {kind: 'src', shot: 'clipB', sec: 4.84}, gainDb: -6},
-  {sfx: 'pop', at: {kind: 'src', shot: 'clipB', sec: 7.91}, gainDb: -6},
-  {sfx: 'pop', at: {kind: 'src', shot: 'clipB', sec: 10.91}, gainDb: -6},
-  {sfx: 'chime', at: {kind: 'say', line: 'clipB', word: '定时'}, gainDb: -15},
-];
+export function buildCues(vo: VoData = VO): CueDef[] {
+  return [
+    // scene changes: felt-piano chords instead of harsh electronic whoosh
+    {sfx: 'felt', at: {kind: 'shot', shot: 'original', offset: -2}, gainDb: -8},
+    {sfx: 'felt', at: {kind: 'shot', shot: 'clipA'}, gainDb: -6},
+    {sfx: 'felt', at: {kind: 'shot', shot: 'changes', offset: -2}, gainDb: -8},
+    {sfx: 'felt', at: {kind: 'shot', shot: 'clipB'}, gainDb: -6},
+    {sfx: 'felt', at: {kind: 'shot', shot: 'clipC'}, gainDb: -7},
+    {sfx: 'swell', at: {kind: 'shot', shot: 'ending', offset: -8}, gainDb: -9},
+    // every bullet lands with the first spoken word of its line
+    ...['orig1', 'orig2', 'orig3', 'chg1', 'chg7', 'chg2', 'chg4', 'chg5', 'chg6'].map((id) => ({
+      sfx: 'chime' as const,
+      at: {kind: 'say' as const, line: id, word: firstWord(id, vo)},
+      gainDb: -13,
+    })),
+    // clipB: the three tracks land (source seconds in v5 Chinese clipB2.mp4), and the 定时 cue
+    {sfx: 'pop', at: {kind: 'src', shot: 'clipB', sec: 2.53}, gainDb: -6},
+    {sfx: 'pop', at: {kind: 'src', shot: 'clipB', sec: 5.1}, gainDb: -6},
+    {sfx: 'pop', at: {kind: 'src', shot: 'clipB', sec: 7.63}, gainDb: -6},
+    {sfx: 'chime', at: {kind: 'say', line: 'clipB', word: '定时'}, gainDb: -15},
+  ];
+}
+
+export const CUES: CueDef[] = buildCues();
 
 export function resolveAnchor(tl: Timeline, anchor: Anchor): number {
   if (anchor.kind === 'say') return sayAt(tl, anchor.line, anchor.word);
@@ -399,7 +494,14 @@ export function buildTimeline(vo: VoData = VO): Timeline {
       if (!entry) throw new Error(`timeline: no narration timing for "${id}" (run tools/tts.py)`);
       const frames = Math.max(1, Math.round((entry.durMs / 1000) * FPS));
       const at = start + t;
-      const line: TimedLine = {id, text: entry.text, start: at, frames, words: entry.words};
+      const line: TimedLine = {
+        id,
+        text: entry.text,
+        ...(entry.speak ? {speak: entry.speak} : {}),
+        start: at,
+        frames,
+        words: entry.words,
+      };
       timed.push(line);
       allLines.push(line);
       if (def.captions !== false) {
@@ -414,6 +516,7 @@ export function buildTimeline(vo: VoData = VO): Timeline {
       id: def.id,
       kind: def.kind,
       label: def.label,
+      badge: def.badge,
       start,
       dur,
       lines: timed,
@@ -421,6 +524,15 @@ export function buildTimeline(vo: VoData = VO): Timeline {
       pieces: def.kind === 'clip' ? clipPieces(def, dur) : [],
     });
     cur += dur;
+  }
+
+  // Clamp captions to film bounds and prevent any overlap between consecutive captions
+  for (let i = 0; i < captions.length; i++) {
+    captions[i].start = Math.max(0, captions[i].start);
+    captions[i].end = Math.min(cur, captions[i].end);
+    if (i + 1 < captions.length && captions[i].end > captions[i + 1].start) {
+      captions[i].end = captions[i + 1].start;
+    }
   }
 
   const tl: Timeline = {
@@ -437,18 +549,32 @@ export function buildTimeline(vo: VoData = VO): Timeline {
 
   // second pass: anchors (bullet reveals + sound cues) need the finished timeline
   SHOTS.forEach((def, i) => {
-    if (def.kind !== 'points' || !def.items) return;
+    if (def.kind !== 'points') return;
+    const metas: ItemMeta[] | undefined = def.itemMetas;
+    const texts: string[] | undefined = def.items ?? metas?.map((m) => m.text);
+    if (!texts) return;
     const shot = shots[i];
-    shot.items = def.items.map((text, k) => {
+    shot.items = texts.map((text, k) => {
       const line = shot.lines[k];
       if (!line) throw new Error(`timeline: shot "${def.id}" has more items than narration lines`);
-      const word = firstWord(line.id);
-      // the bullet starts dropping in just before the first word has left the mouth
-      return {text, frame: sayAt(tl, line.id, word) - line.start - 8};
+      const word = firstWord(line.id, vo);
+      const meta = metas?.[k];
+      // Bullet starts dropping in 8 frames before the first spoken word exits,
+      // expressed RELATIVE TO `shot.start` (not `line.start`!).
+      const frame = Math.max(0, sayAt(tl, line.id, word) - shot.start - 8);
+      return {
+        text,
+        ...(meta ? {tag: meta.tag, icon: meta.icon} : {}),
+        frame,
+        lineId: line.id,
+        lineStart: line.start - shot.start,
+        lineEnd: line.start + line.frames - shot.start,
+      };
     });
   });
 
-  tl.sfx = CUES.map((c) => ({name: c.sfx, frame: resolveAnchor(tl, c.at), gainDb: c.gainDb ?? 0}));
+  const cues = vo === VO ? CUES : buildCues(vo);
+  tl.sfx = cues.map((c) => ({name: c.sfx, frame: resolveAnchor(tl, c.at), gainDb: c.gainDb ?? 0}));
   return tl;
 }
 

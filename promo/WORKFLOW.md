@@ -1,83 +1,147 @@
-# O Relax 宣传片 · 工作流资产（可复用）
+# O Relax 宣传片 · v5 工作流资产（可复用）
 
-> 本文是宣传片的完整生产流程沉淀，供后续版本迭代直接复用。
-> 单一事实来源：`src/spec.ts`（时间轴/文案常量）+ `src/lines.json`（旁白文本）。
-> 屏幕上没有一帧是硬编码的——一切由旁白实测时长推到 90 BPM 拍格上。
+> 本文是宣传片的完整生产与质检流程沉淀，供后续版本迭代直接复用。
+> 单一事实来源：`src/spec.ts`（时间轴/结构化文案/分段/音效锚点）+ `src/lines.json`（16 句旁白与发音覆盖）。
+> 屏幕上没有一帧是硬编码的——一切由旁白实测时长推到 90 BPM 拍格上，并自动派生 16:9 横版、9:16 竖版与三比例封面。
 
 ## 1. 项目结构
 
-```
+```text
 promo/
-  src/spec.ts          时间轴引擎 + 文案常量（CHANGES/ENDING/CUES/shots/pieces）
-  src/lines.json       旁白文本（15 行，edge-tts 逐行合成）
-  src/generated/vo.json  字级时间戳（tools/tts.py 生成，勿手改）
-  src/Promo.tsx        主合成；Cover.tsx 三比例封面；components/ 各镜头组件
-  tools/tts.py         edge-tts（晓晓）+ WordBoundary 字级时间戳；改过的行自动重合成
-  tools/synth.py       numpy 合成 BGM/SFX/旁白总线（48 kHz，确定性种子）
-  tools/mix.sh         sidechaincompress 闪避 + loudnorm（-15 LUFS）
-  tools/mux.sh         静音画面 + 音轨混流
-  tools/build.sh       全链路：tsc → TTS → 时间轴 → 合成 → 混音 → 渲染 → 封面
-  tools/dump_timeline.ts  打印时间轴（改 spec 后先跑这个核对拍格）
-  clips/               录屏素材（clipA/clipB2/clipC，30 fps CFR，540×1200）
-  out/                 成片 + 封面
+  src/spec.ts               时间轴引擎 + 结构化文案（ORIGINAL_ITEMS / CHANGE_ITEMS / ENDING / CUES / SHOTS）
+  src/lines.json            16 句旁白文本（支持 text 屏幕字幕与 speak 发音覆盖、可选 voice/rate/pitch）
+  src/generated/vo.json     逐字时间戳（tools/tts.py 生成，勿手改）
+  src/theme.ts              深青 + 柔光薄荷色板、毛玻璃材质、字幕胶囊与边缘光 token
+  src/layout.ts             双画幅响应布局 makeTokens(w, h)（1920×1080 横版 & 1080×1920 竖版）
+  src/Root.tsx              注册 Promo（16:9）、Promo9x16（9:16）、Cover16x9 / Cover4x3 / Cover9x16
+  src/Promo.tsx             主合成（双画幅共用同一 TIMELINE 与组件树）
+  src/Cover.tsx             三比例封面合成（共用封面卖点与视觉语言）
+  src/components/           AmbientBackdrop / ProgressBar / Icons / Opening / Points / Phone / Clip / Ending / Captions / Guides
+  tools/tts.py              edge-tts 旁白合成 + WordBoundary 时间戳 + --audition 试听包生成
+  tools/synth.py            纯 NumPy FFT 治愈环境音轨/毛毡钢琴/音效/旁白总线（48 kHz，确定性种子）
+  tools/mix.sh              人声预处理 + 仅对 BGM 闪避 + 真两遍 linear loudnorm（-15 LUFS / -1.5 dBTP）
+  tools/mux.sh              静音 MP4 + build/mix.wav 混流（H.264 + AAC 192k 48 kHz）
+  tools/dump_timeline.ts    导出 build/timeline.json 并执行严格时间轴断言（validateTimeline）
+  tools/render.ts           单次 bundle 渲染 16:9 / 9:16 / 三比例封面（@remotion/bundler + renderer）
+  tools/stills.ts           双画幅审片静帧（含逐条进场帧）+ review/contact-16x9.png & contact-9x16.png
+  tools/qa.ts               自动化质检闸门（--mode=static|audio|full，输出 build/qa-report.json）
+  tools/export-gate.sh      公开仓 5 项导出闸门（哈希/密钥/>2M/本机路径/禁用媒体）
+  tools/build.sh            全链路调度器（支持 --only=... 分阶段前台执行）
+  public/                   本机录屏与截图素材（gitignored，不进公开仓）
+  build/                    中间产物（vo/、bgm.wav、sfx.wav、vo_bus.wav、mix.wav、timeline.json、qa-report.json）
+  review/                   审片静帧与双画幅接触表
+  out/                      最终成片（16:9 + 9:16）与三比例封面
 ```
 
-Python 依赖在 `orelax-maint-run6-2027-01-02/.tools/venv`（edge-tts / numpy / imageio-ffmpeg）。
+Python 依赖位于运行目录 venv（`orelax-maint-run6-2027-01-02/.tools/venv`，含 `edge-tts` / `numpy` / `imageio-ffmpeg`）；`tools/build.sh` 会自动探测该路径，也可用 `PROMO_PY` 显式指定。录屏原始归档存放在运行目录 `promo/clips/`（而非 `promo/` 工程内）。
 
-## 2. 全量重建（一条命令）
+## 2. 构建与分阶段运行
 
 ```bash
 cd orelax-re/promo
-PROMO_PY=<run目录>/.tools/venv/bin/python bash tools/build.sh
+
+# 全量构建（默认前台执行：tsc -> tts -> timeline -> audio -> render16x9 -> render9x16 -> covers -> stills -> qa）
+bash tools/build.sh
+
+# 按阶段精准重跑（支持逗号组合：tsc|tts|timeline|audio|render16x9|render9x16|covers|stills|qa|all）
+bash tools/build.sh --only=tsc,timeline
+bash tools/build.sh --only=audio,qa
+bash tools/build.sh --only=render16x9,render9x16,covers,stills,qa
+
+# 强制重生成全部 16 句旁白（改音色/语速/音高后）
+FORCE_TTS=1 bash tools/build.sh --only=tts,timeline,audio
 ```
 
-改了 `lines.json` 文本时 TTS 会自动重新合成对应行（按 text/voice/rate 缓存），
-无需 `FORCE_TTS=1`。渲染用 playwright 的 chromium headless shell（build.sh 内置路径）。
+- `tools/render.ts` 只 bundle 一次 `src/index.tsx`，再连续渲染 `Promo`、`Promo9x16` 与三张封面，避免重复打包开销。
+- **前台渲染铁律**：Remotion 渲染务必在**前台**执行；后台脱壳进程在长渲染（约 2 分钟）期间易被外部环境发送 SIGTERM 中断。
 
-## 3. 常见迭代的操作路径
+## 3. 核心架构与数据契约
 
-| 想改什么 | 动哪里 | 之后 |
+### 3.1 单一事实来源与逐条进场同步
+
+- 镜头时长：`max(minBeats, ceil((lead + lines + gaps + tail) / BEAT))`（90 BPM，30 fps，1 拍 = 20 帧）。
+- **条目进场帧公式**：`item.frame = Math.max(0, sayAt(tl, line.id, word) - shot.start - 8)`——必须相对于 `shot.start`（绝不可减去 `line.start`），保证卡片随每句旁白与钟片音效**逐条严格递增**浮现，并在 `[item.frame, item.lineEnd]` 期间保持当前讲解高亮。
+- 字幕防重叠：相邻字幕 `[start, end)` 在 `spec.ts` 中自动钳位，杜绝同屏叠字。
+- 每次修改 `spec.ts` 或 `lines.json` 后，先跑 `node tools/dump_timeline.ts`，内置 `validateTimeline()` 会校验：`item.frame` 严格递增且落在 `±12f` 锚点窗口内、字幕零重叠、piece 倍速在 `[0.4, 3.0]`、镜头无缝衔接、cue 不越界。
+
+### 3.2 `speak` 与 `text` 分离 + 音色试听流程
+
+- `src/lines.json` 每条支持 `{ id, text, speak?, voice?, rate?, pitch? }`：
+  - `text` 永远作为屏幕字幕原样展示（例如 `end2.text = "感谢 oddo 曾经的付出。"`）。
+  - `speak` 仅用于指导 TTS 读音（例如 `end2.speak = "感谢 O-D-D-O 曾经的付出。"`，避免误读成「奥抖」）。
+  - `wordExitMs()` / `sayAt()` 不区分大小写，优先匹配 `vo.words`（来自 `speak ?? text`），回退 `speak` → `text`。
+  - 缓存键覆盖 `text + speak + voice + rate + pitch`，改动任意一项自动局部重合成。
+- **试听工作流**：换音色或读法前，先跑 `tools/tts.py --audition`，将候选方案与新版 BGM 混成 12–13 秒试听样带（统一 -15 LUFS）写入运行目录 `promo/audition/`，人工耳测确认后再执行 `FORCE_TTS=1` 全量生成 16 句。当前默认推荐方案：`zh-CN-YunxiNeural`、`rate="-6%"`、`pitch="-1Hz"`、`O-D-D-O`。
+
+### 3.3 治愈环境音频管线（`synth.py` + `mix.sh`）
+
+- **纯 NumPy DSP（无 scipy 依赖）**：镜像填充 FFT Butterworth 滤波 + 升余弦淡入淡出 + 修复左边界 `add()` 切片。
+- **BGM 织体**：温暖低通和声垫 + 稀疏毛毡钢琴动机 + 温润低频托底 + 立体声合成海浪/微风粉噪底（约 -38.5 dBFS，180–1100 Hz），彻底取代机械感 FM 弹拨。
+- **场景转场与点缀音效**：
+  - 5 处场景切换统一使用**毛毡钢琴和弦**（`felt_chord`，Am9/Cmaj9/Fmaj7/G6，逐谐波 `tau` 衰减，>99.7% 能量在 1 kHz 以下，禁用电子 whoosh）。
+  - 条目落点：柔和钢片琴/马林巴钟片（chime）；混音器加轨：轻盈水滴波普（pop）；片尾：呼吸涌入（swell）。
+- **混音与响度（`tools/mix.sh`）**：
+  - 旁白总线按活跃语音帧（> -42 dBFS）归一化，进入 `85 Hz HPF + 轻度 acompressor + alimiter` 预处理，降低波峰因数。
+  - **仅对 BGM 施加平滑 sidechain 闪避**（15 ms / 520 ms / 4.5:1），不压制 `sfx` 钟片与转场和弦。
+  - 真两遍 `loudnorm`（`I=-15:TP=-1.5:LRA=11`），脚本强制断言 `normalization_type == "linear"`，为 AAC 192k 留足 0.5 dB 余量，确保成片真峰值 ≤ -1.0 dBTP。
+
+### 3.4 视觉与双画幅排版
+
+- `Promo`（1920×1080）与 `Promo9x16`（1080×1920）共享同一 `TIMELINE`：
+  - `original`：3 张毛玻璃卡片 + 真机预览框（16:9 左右分栏，9:16 上下堆叠）。
+  - `changes`：6 条改进采用 **2×3 毛玻璃 Bento 网格**（16:9）与 **1×6 毛玻璃卡片栈**（9:16），不再受旧版单列 5 条上限约束；每张卡片带独立 SVG 图标与分类标签，安全避开底部字幕胶囊。
+  - `Clip.tsx` 支持按片段设置 `cropTop` / `cropBottom` / `zoom` / `caption`；`clipC` 网页段通过 `cropTop: 162, cropBottom: 64` 干净裁去模拟器 "WebView Browser Tester" 标题栏与底部导航条，同时保持网页文本左右零裁切。
+
+## 4. 常见迭代路径
+
+| 想改什么 | 动哪里 | 之后执行 |
 |---|---|---|
-| 旁白文案 | `src/lines.json` | 直接 `build.sh`（字幕/拍格自动跟随） |
-| 改进清单/片尾文案 | `spec.ts` 的 `CHANGES`/`ENDING` | 同上；注意 `vo` 列表要与 lines.json 的 id 对齐 |
-| 原版镜头右侧截图 | `public/shot-listen.png`（clipA 0.75s 抽帧，540×1200，本地生成、不进公开仓） | 换素材重抽即可；`Promo.tsx` 只给 `original` 镜头传 `screenshot` |
-| 转场/落点音效 | `spec.ts` 的 `CUES`（锚点：`shot`/`say`/`src` 三种） | `sayAt` 锚词必须在对应旁白里，否则报错 |
-| 音色 | `tools/synth.py` | 只跑 build.sh 的 3/4/5 段即可，不必重渲染画面 |
-| 换录屏素材 | 重录后转 30 fps CFR，逐段像素扫描找转场帧 | 更新 `spec.ts` 里对应 shot 的 `pieces`（srcStart/srcEnd） |
-| 封面 | `src/Cover.tsx` | 只跑 build.sh 第 7 段（三个 remotion still） |
+| 旁白文案或读音 | `src/lines.json`（改字幕动 `text`，改读音动 `speak`） | `bash tools/build.sh --only=tts,timeline,audio,qa` |
+| 试听新音色/读法 | `tools/tts.py --audition` | 听 `audition/*.mp3`，确定后再 `FORCE_TTS=1` 全量重建 |
+| 改进清单/片尾/镜头节奏 | `src/spec.ts`（`ORIGINAL_ITEMS` / `CHANGE_ITEMS` / `ENDING` / `SHOTS`） | `bash tools/build.sh --only=tsc,timeline,qa` 校验后再渲染 |
+| BGM/SFX 音色与混音 | `tools/synth.py` / `tools/mix.sh` | `bash tools/build.sh --only=audio,qa` + `mux.sh`（不必重渲染画面） |
+| 替换录屏或静帧素材 | 放回 `public/`（540×1200，视频 30 fps CFR），像素差分找转场帧 | 更新 `spec.ts` 对应 `pieces` 与 `CUES` 后验证 `timeline` 并渲染 |
+| 调整封面 | `src/Cover.tsx` | `bash tools/build.sh --only=covers,qa` |
 
-## 4. 固定口径（内容规范，勿回退）
+## 5. 自动化质检与公开仓闸门
 
-- 品牌称谓：一律写 **oddo**（社区对 OPPO 的昵称），不写 OPPO。README/release-notes
-  等法律免责文本除外（那里保留真实主体名）。
-- 内置口径：说「**场景内置**，离线也有全部场景」，不说「目录内置为底」。
-- 功能说明必须包含：Android 16 不闪退、杜比/异世界手动开启、场景内置、关于页直达、
-  **摘下耳机自动暂停**、**适配流体云等新功能**。
-- 封面「社区维护版」下方固定一行「**致敬曾经的 colorOS**」。
-- 片尾：感谢 oddo 曾经的付出；非官方社区维护，与 oddo 无关联。
+```bash
+# 1) 静态校验（时间轴 + 16:9/9:16 布局碰撞 + 文案红线）
+node tools/qa.ts --mode=static
 
-## 5. 音效约定
+# 2) 音频校验（静态 + mix.wav LUFS -15±1 / TP <= -1.0 / 零削波 / 时长 / 死寂段）
+node tools/qa.ts --mode=audio
 
-- 场景切换：**毛毡钢琴和弦**（`felt_chord`，Am9/Cmaj9/Fmaj7/G6 循环，滚奏 40 ms，
-  软锤头 + 轻微失谐合唱）。不用电子 whoosh/pop 之类的突兀音效做转场。
-- 条目落点：chime（钟片）锚在每行第一个字出口帧；混音器三轨落下用 pop；片尾 swell。
+# 3) 全量校验（含双画幅 MP4 编码参数与三张封面尺寸，写入 build/qa-report.json）
+node tools/qa.ts --mode=full
 
-## 6. 踩过的坑（复用时必读）
+# 4) 审片接触表（16:9 + 9:16 含逐条进场帧，人眼复核 review/contact-*.png）
+bash tools/build.sh --only=stills
 
-1. `adb screenrecord` 提前 pull 会拿到没写 moov 的坏文件——录制结束后等 5–6 s 再 pull。
-2. WebView 首开有 ~1.2 s 白屏，clipC 的 pieces 硬切跳过（srcStart 5.4 之后才接页面）。
-3. 录屏素材必须先 CFR 化（`ffmpeg -r 30`），转场帧用 Python 逐帧扫饱和度/亮度差找。
-4. edge-tts 每行独立请求，网络抖动脚本自带 3 次重试；一次改多行时可分批跑。
-5. 混音后响度 -15 LUFS；BGM 总线 -27 dBFS RMS、旁白 -19 dBFS，sidechain 闪避保清晰。
-6. 换模型/中断后重建：先 `node tools/dump_timeline.ts` 确认时间轴，再决定从哪段续跑。
-7. 公开仓同步只提交 `src/` 与 `tools/`（不含 clips/ 录屏与 out/ 成片，媒体过导出闸门）。
-8. macOS 自带 bash 3.2 的坑：空数组 + `set -u` 会报 unbound variable（build.sh 已改 if
-   分支）；`ffmpeg | grep | head -1` 在 pipefail 下 head 提前关管会让 grep 吃 SIGPIPE
-   退出 141，脚本尾部的 cosmetic 管道要加 `|| true`（mix.sh 已修）。
-9. points 镜头排版余量：6 条 bullet 会压到字幕带，5 条以内节奏正常；加条目前先
-   `dump_timeline.ts` 看 changes 镜头帧数并抽帧目检。
+# 5) 同步源码至公开仓后的 5 项导出闸门（必须 5/5 全 0 违规）
+bash tools/export-gate.sh ../public
+```
 
-## 7. 发布件同步
+## 6. 内容固定口径（红线，勿回退）
 
-成片与封面复制到 `orelax-maint-run6-<date>/promo/`（含 `publish.md`、`report.md`），
-NAS 备份脚本 ITEMS 覆盖 run 目录与 orelax-re，`tools/backup-to-nas.sh` 增量跑即可。
+- **品牌称谓**：社区向宣传片与投稿文案一律写 **oddo**，不写 OPPO；公开仓库 `README.md`、`docs/index.html` 与 Release Notes 的法律免责条款保留真实主体名 **OPPO**。
+- **改进清单（6 条固定口径，勿回添「场景内置」）**：
+  1. 新系统适配：Android 16 不再闪退
+  2. 非 ColorOS 手机也可以使用
+  3. 杜比内容与异世界场景可手动开启
+  4. 关于页直达项目主页与问题反馈
+  5. 摘下耳机，自动暂停播放
+  6. 适配流体云等新功能
+- **离线口径**：改进清单不列「场景内置」，三比例封面保留「离线可用」卖点胶囊；公开版文档如实区分「在线安装包仅内置场景目录，独立离线内容包另行提供」。
+- **封面固定元素**：「社区维护版」下方保留「**致敬曾经的 colorOS**」、版本号 `2.2.37-maint · Android 8.0 及以上`、地址 `idk500.github.io/o-relax-maint`、底部 `oddo` 免责行。
+- **片尾 5 行**：主页地址、GitHub Issues / B 站 idk500 反馈渠道、`感谢 oddo 曾经的付出`、`还有什么改进的想法，也可以在评论区留言`、`非官方社区维护，与 oddo 无关联`。
+- **转场音效**：5 处场景切换一律毛毡钢琴和弦（`felt`），不用电子 whoosh。
+- **公开仓与发布纪律**：公开仓 `promo/` 仅同步干净源码与文档（`src/`、`tools/`、`package.json`、`tsconfig.json`、`WORKFLOW.md`、`README.md`），严禁同步 `public/` 媒体、`out/`、`build/`、`review/`、`node_modules/`、`__pycache__/`；提交前必过 `export-gate.sh` 5/5；不擅自推送远端，不修改 GitHub Release 草稿。
+
+## 7. 踩坑备忘
+
+1. `adb screenrecord` 到点后需等 5–6 秒写完 moov 再 `adb pull`，否则文件损坏；录屏必须 `-gpu host` 并统一转 `30 fps CFR`。
+2. `clipC` WebView 首开白屏用 `pieces` 硬切跳过，顶部 "WebView Browser Tester" 栏与底部导航条由 `cropTop`/`cropBottom` 裁除。
+3. macOS bash 3.2 下 `set -u` 遇空数组会报错、`set -o pipefail` 下 `cmd | head` 会触发 SIGPIPE 141；管道末尾必要时加 `|| true` 或改用 `awk`。
+4. 两遍 `loudnorm` 若输入旁白波峰因数过高会自动退化为 `dynamic` 模式，必须先做轻量语音压缩/限幅并在 `mix.sh` 断言 `linear`。
+5. `backup-to-nas.sh` 在 macOS BSD `tr` 下需 `LC_ALL=C tr '\n' '\0'`，且单文件 `copy_file` 目标目录取 `${2:h}`。

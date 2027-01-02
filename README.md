@@ -22,13 +22,13 @@ OPPO（含一加）的放松助眠应用，最后一个官方版本更新于 202
 
 ## 维护版做了什么（到 2.2.37-maint）
 
-- **新系统适配**：Android 16 上不再闪退（非 OPLUS 系统的启动崩溃修复）、界面帧率上限 60 fps、
-  定时器适配流体云（Live Updates）通知
+- **新系统适配**：Android 16 上不再闪退（修复非 OPLUS 系统的启动崩溃，**非 ColorOS 手机也可使用**）、
+  界面帧率上限 60 fps、定时器适配流体云（Live Updates）通知
 - **内容不再"消失"**：杜比内容与异世界场景的机型检测可以手动绕过；目录同步出错后可在维护
   弹窗里重新同步（带确认，避免误删下载）
-- **离线底座**：目录内置为底，联网时更新；可选的内容包把封面与音乐装进安装包，新装离线
-  也能看到全部场景并播放（公开版安装包不含内容包，联网后按原版方式下载）
-- **媒体会话**：通知栏媒体控制、耳机拔出自动暂停、音频焦点处理
+- **离线底座**：默认内置场景目录、联网时自动更新；配合另行提供的离线内容包可实现场景内置
+  （封面与音频随包离线播放；公开版在线安装包仅内置场景目录，音视频联网后按原版方式下载）
+- **媒体会话**：通知栏媒体控制、摘下/断开耳机自动暂停、音频焦点处理
 - **维护弹窗**：关于页长按工具栏 1.2 秒打开，里面有各项开关、重新同步目录、复制诊断信息
 - **关于页**新增「项目主页与问题反馈」入口
 
@@ -65,7 +65,7 @@ OPPO（含一加）的放松助眠应用，最后一个官方版本更新于 202
 
 仓库里只有**我们自己写的部分**：`patches/`（对原版安装包的 smali 补丁）、`java/com/orelax/maint/`
 （注入的 Java 模块）、`stubs/`（编译期桩）、`scripts/`（构建脚本）、`assets-src/`（目录数据快照）、
-`docs/baselines/`（逐版记录）。**不包含** OPPO 的原始安装包、任何音频/视频/图片内容；
+`docs/`（项目主页）、`docs/baselines/`（逐版记录）、`promo/`（宣传片 Remotion 工程源码）。**不包含** OPPO 的原始安装包、任何音频/视频/图片内容；
 完整构建需要自备原版 `com.oneplus.relax` 2.2.29 安装包。
 
 ## 免责声明
@@ -76,10 +76,10 @@ OPPO（含一加）的放松助眠应用，最后一个官方版本更新于 202
 ## English summary
 
 An unofficial community build that keeps O Relax (OPPO/OnePlus, last official update
-December 2023) working on current Android: startup crash on non-OPLUS ROMs fixed, Android 16
-Live Update timer, MediaSession, catalog re-sync, built-in catalog for offline first runs, an
-optional content pack (not in the public APK), and a visible project link on the About page.
-Feedback: GitHub Issues or
-Bilibili "idk500". Not affiliated with OPPO; O Relax and its content belong to their authors.
-The repository contains only our own patches and code — building requires your own copy of
-the original 2.2.29 APK.
+December 2023) working on current Android: startup crash on non-OPLUS ROMs fixed (works on
+non-ColorOS devices), Android 16 Live Update timer, MediaSession with auto-pause on headphone
+disconnect, catalog re-sync, built-in scene catalog for offline first runs, an optional
+offline content pack (not in the public APK), and a visible project link on the About page.
+Feedback: GitHub Issues or Bilibili "idk500". Not affiliated with OPPO; O Relax and its
+content belong to their authors. The repository contains only our own patches and code —
+building requires your own copy of the original 2.2.29 APK.
