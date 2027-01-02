@@ -60,6 +60,7 @@ export const ORIGINAL = ['自然声场景 · 音乐 · 彩色噪音', '多条音
 
 export const CHANGES = [
   '新系统适配：Android 16 不再闪退',
+  '非 ColorOS 手机也可以使用',
   '杜比内容与异世界场景可手动开启',
   '关于页直达项目主页与问题反馈',
   '摘下耳机，自动暂停播放',
@@ -70,6 +71,7 @@ export const ENDING = {
   address: '项目主页 idk500.github.io/o-relax-maint',
   feedback: '问题反馈 GitHub Issues · B 站搜索 idk500',
   thanks: '感谢 oddo 曾经的付出',
+  invite: '还有什么改进的想法，也可以在评论区留言',
   disclaimer: '非官方社区维护，与 oddo 无关联',
 } as const;
 
@@ -146,7 +148,7 @@ export const SHOTS: ShotDef[] = [
     kind: 'points',
     label: '维护版改进',
     items: CHANGES,
-    vo: ['chg1', 'chg2', 'chg4', 'chg5', 'chg6'],
+    vo: ['chg1', 'chg7', 'chg2', 'chg4', 'chg5', 'chg6'],
     lead: 10,
     gap: 6,
     tail: 10,
@@ -187,7 +189,7 @@ export const SHOTS: ShotDef[] = [
       {file: 'clipC.mp4', srcStart: 5.55, srcEnd: 9.8}, // project page rendered
     ],
   },
-  {id: 'ending', kind: 'ending', vo: ['end1', 'end2'], lead: 14, gap: 10, tail: 26, minBeats: 10, captions: false},
+  {id: 'ending', kind: 'ending', vo: ['end1', 'end2', 'end3'], lead: 14, gap: 10, tail: 26, minBeats: 10, captions: false},
 ];
 
 // ---------------------------------------------------------------------------
@@ -353,7 +355,7 @@ export const CUES: CueDef[] = [
   {sfx: 'felt', at: {kind: 'shot', shot: 'clipC'}, gainDb: -7},
   {sfx: 'swell', at: {kind: 'shot', shot: 'ending', offset: -8}, gainDb: -9},
   // every bullet lands with the first spoken word of its line
-  ...['orig1', 'orig2', 'orig3', 'chg1', 'chg2', 'chg4', 'chg5', 'chg6'].map((id) => ({
+  ...['orig1', 'orig2', 'orig3', 'chg1', 'chg7', 'chg2', 'chg4', 'chg5', 'chg6'].map((id) => ({
     sfx: 'chime' as const,
     at: {kind: 'say' as const, line: id, word: firstWord(id)},
     gainDb: -13,

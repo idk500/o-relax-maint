@@ -11,4 +11,5 @@ OUT=${2:-out/O-Relax-promo-140.mp4}
 "$FFMPEG" -hide_banner -loglevel error -y -i "$SILENT" -i build/mix.wav \
   -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -ar 48000 -shortest -movflags +faststart "$OUT"
 echo "muxed -> $OUT"
-"$FFMPEG" -hide_banner -i "$OUT" 2>&1 | grep -E 'Duration|Stream #0' | head -5
+# `|| true`: head closes the pipe early -> grep dies of SIGPIPE under pipefail
+"$FFMPEG" -hide_banner -i "$OUT" 2>&1 | grep -E 'Duration|Stream #0' | head -5 || true

@@ -7,7 +7,7 @@ import {Line} from './Line';
 
 const clamp = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 
-/** Address (new project site, v140), feedback channels, thanks, disclaimer. */
+/** Address (new project site, v140), feedback channels, thanks, invite, disclaimer. */
 export const Ending: React.FC<{duration: number}> = ({duration}) => {
   const f = useCurrentFrame();
   const tk = useLayout();
@@ -25,6 +25,9 @@ export const Ending: React.FC<{duration: number}> = ({duration}) => {
       </Line>
       <Line cy={e.rows[2].y} size={e.rows[2].size} color={COLORS.muted} opacity={opacity}>
         {ENDING.thanks}
+      </Line>
+      <Line cy={e.rows[3].y} size={e.rows[3].size} color={COLORS.text} opacity={opacity}>
+        {ENDING.invite}
       </Line>
       <Line cy={e.disclaimerY} size={e.disclaimerSize} color={COLORS.muted} opacity={opacity}>
         {ENDING.disclaimer}
